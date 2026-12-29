@@ -2,7 +2,16 @@
 
 import React, { useState, useRef, useEffect } from 'react';
 import { createClient } from '@supabase/supabase-js';
-import { Camera, RotateCcw, AlertTriangle, CheckCircle2, ShieldAlert, Sparkles, Search } from 'lucide-react';
+import {
+  Camera,
+  Image as ImageIcon,
+  RotateCcw,
+  AlertTriangle,
+  CheckCircle2,
+  ShieldAlert,
+  Sparkles,
+  Search,
+} from 'lucide-react';
 
 // Supabase 클라이언트 연결
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
@@ -74,7 +83,8 @@ export default function MungCheckApp() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [result, setResult] = useState<AnalysisResult | null>(null);
 
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const cameraInputRef = useRef<HTMLInputElement>(null);
+  const albumInputRef = useRef<HTMLInputElement>(null);
 
   // Supabase에서 100종+ 견종 데이터 불러오기
   useEffect(() => {
@@ -148,7 +158,8 @@ export default function MungCheckApp() {
       setErrorMsg(err instanceof Error ? err.message : '오류가 발생했습니다.');
     } finally {
       setIsAnalyzing(false);
-      if (fileInputRef.current) fileInputRef.current.value = '';
+      if (cameraInputRef.current) cameraInputRef.current.value = '';
+      if (albumInputRef.current) albumInputRef.current.value = '';
     }
   };
 
@@ -315,11 +326,20 @@ export default function MungCheckApp() {
               <p className="mt-2 text-sm text-[#6E6A63]">등록성분과 원재료명이 한 장에 들어오면 가장 정확합니다.</p>
             </div>
 
+            {/* 1. 카메라 전용 (capture 속성 유지) */}
             <input
-              ref={fileInputRef}
+              ref={cameraInputRef}
               type="file"
               accept="image/*"
               capture="environment"
+              onChange={handleFileUpload}
+              className="hidden"
+            />
+            {/* 2. 앨범/갤러리 전용 (capture 속성 제거) */}
+            <input
+              ref={albumInputRef}
+              type="file"
+              accept="image/*"
               onChange={handleFileUpload}
               className="hidden"
             />
@@ -334,10 +354,16 @@ export default function MungCheckApp() {
               ) : (
                 <>
                   <button
-                    onClick={() => fileInputRef.current?.click()}
+                    onClick={() => cameraInputRef.current?.click()}
                     className="w-full flex items-center justify-center gap-2 rounded-xl bg-[#1E1E1E] text-white py-4 text-sm font-semibold"
                   >
-                    <Camera className="w-4 h-4" /> 카메라로 촬영 / 사진 올리기
+                    <Camera className="w-4 h-4" /> 카메라로 바로 촬영하기
+                  </button>
+                  <button
+                    onClick={() => albumInputRef.current?.click()}
+                    className="w-full flex items-center justify-center gap-2 rounded-xl border border-[#E6E2DC] bg-[#F9F8F6] text-[#1E1E1E] py-3.5 text-sm font-semibold"
+                  >
+                    <ImageIcon className="w-4 h-4" /> 앨범에서 사진 선택하기
                   </button>
                   <p className="text-[11px] text-center text-[#8A857E]">
                     사진은 AI 성분 분석에만 사용되며, 원본 사진은 저장되지 않습니다.
@@ -416,6 +442,7 @@ export default function MungCheckApp() {
                   <div className="flex justify-between px-4 py-3"><span className="text-[#6E6A63]">인</span><span className="font-medium">{result.nutrients.phosphorus}</span></div>
                 </div>
               </div>
+
               {result.flagged_ingredients.length > 0 && (
                 <div>
                   <h2 className="text-sm font-semibold mb-2">주의 원재료</h2>
