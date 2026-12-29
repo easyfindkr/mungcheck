@@ -218,8 +218,18 @@ export default function MungCheckApp() {
                     }
                   }}
                   placeholder="견종 검색 (예: 말티즈, 요크셔, Shiba)"
-                  className="w-full rounded-xl border border-[#E6E2DC] bg-white pl-9 pr-3 py-2.5 text-sm focus:outline-none focus:border-[#1E1E1E]"
+                  className="w-full rounded-xl border border-[#E6E2DC] bg-white pl-9 pr-9 py-2.5 text-sm focus:outline-none focus:border-[#1E1E1E]"
                 />
+                {breedQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setBreedQuery('')}
+                    aria-label="검색어 지우기"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-[#8A857E] hover:text-[#1E1E1E]"
+                  >
+                    ✕
+                  </button>
+                )}
               </div>
 
               <div className="grid grid-cols-3 gap-3">
@@ -227,7 +237,10 @@ export default function MungCheckApp() {
                   <label className="block text-xs font-medium text-[#6E6A63] mb-1.5">견종 ({filteredBreeds.length}종)</label>
                   <select
                     value={currentBreed?.id || ''}
-                    onChange={(e) => setBreedId(e.target.value)}
+                    onChange={(e) => {
+                      setBreedId(e.target.value);
+                      setBreedQuery('');
+                    }}
                     className="w-full rounded-xl border border-[#E6E2DC] bg-white px-3 py-3 text-sm focus:outline-none focus:border-[#1E1E1E]"
                   >
                     {filteredBreeds.map((b) => (
@@ -404,33 +417,4 @@ export default function MungCheckApp() {
                 </div>
               </div>
 
-              {result.flagged_ingredients.length > 0 && (
-                <div>
-                  <h2 className="text-sm font-semibold mb-2">주의 원재료</h2>
-                  <div className="flex flex-wrap gap-2">
-                    {result.flagged_ingredients.map((ing, i) => (
-                      <span key={i} className="rounded-full bg-[#FAEDEB] border border-[#E8C5BF] text-[#A63A2B] px-3 py-1 text-xs">
-                        {ing}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              <button
-                onClick={() => setStep('scan')}
-                className="w-full flex items-center justify-center gap-2 rounded-xl bg-[#1E1E1E] text-white py-4 text-sm font-semibold"
-              >
-                <RotateCcw className="w-4 h-4" /> 다른 제품 스캔하기
-              </button>
-
-              <p className="text-[11px] text-[#8A857E] leading-relaxed">
-                표시된 성분표 기반의 일반 정보이며 수의학적 진단이나 처방을 대체하지 않습니다.
-              </p>
-            </main>
-          );
-        })()}
-      </div>
-    </div>
-  );
-}
+              {result.flagged_ingredients.length >
