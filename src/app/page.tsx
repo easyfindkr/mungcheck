@@ -101,7 +101,11 @@ export default function MungCheckApp() {
       b.name_en.toLowerCase().includes(breedQuery.toLowerCase())
   );
 
-  const currentBreed = filteredBreeds.find((b) => b.id === breedId) || filteredBreeds[0] || breeds[0];
+  const currentBreed =
+    filteredBreeds.find((b) => b.id === breedId) ||
+    filteredBreeds[0] ||
+    breeds[0];
+
   const activeConditions = [
     ...(currentBreed?.default_conditions || []),
     ...(age >= 11 ? ['심장/신장 노령 관리'] : []),
@@ -201,7 +205,18 @@ export default function MungCheckApp() {
                 <input
                   type="text"
                   value={breedQuery}
-                  onChange={(e) => setBreedQuery(e.target.value)}
+                  onChange={(e) => {
+                    const q = e.target.value;
+                    setBreedQuery(q);
+                    const firstMatch = breeds.find(
+                      (b) =>
+                        b.name_ko.toLowerCase().includes(q.toLowerCase()) ||
+                        b.name_en.toLowerCase().includes(q.toLowerCase())
+                    );
+                    if (firstMatch) {
+                      setBreedId(firstMatch.id);
+                    }
+                  }}
                   placeholder="견종 검색 (예: 말티즈, 요크셔, Shiba)"
                   className="w-full rounded-xl border border-[#E6E2DC] bg-white pl-9 pr-3 py-2.5 text-sm focus:outline-none focus:border-[#1E1E1E]"
                 />
@@ -211,7 +226,7 @@ export default function MungCheckApp() {
                 <div className="col-span-2">
                   <label className="block text-xs font-medium text-[#6E6A63] mb-1.5">견종 ({filteredBreeds.length}종)</label>
                   <select
-                    value={breedId}
+                    value={currentBreed?.id || ''}
                     onChange={(e) => setBreedId(e.target.value)}
                     className="w-full rounded-xl border border-[#E6E2DC] bg-white px-3 py-3 text-sm focus:outline-none focus:border-[#1E1E1E]"
                   >
