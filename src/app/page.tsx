@@ -101,7 +101,7 @@ export default function MungCheckApp() {
       b.name_en.toLowerCase().includes(breedQuery.toLowerCase())
   );
 
-  const currentBreed = breeds.find((b) => b.id === breedId) || breeds[0];
+  const currentBreed = filteredBreeds.find((b) => b.id === breedId) || filteredBreeds[0] || breeds[0];
   const activeConditions = [
     ...(currentBreed?.default_conditions || []),
     ...(age >= 11 ? ['심장/신장 노령 관리'] : []),
