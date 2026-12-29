@@ -135,4 +135,4 @@ export default function MungCheckApp() {
 
       const data = await res.json();
       if (!res.ok) {
-        throw new Error(data.error || '
+        throw new Error(data.error || '분석에 실패했습니다.');
