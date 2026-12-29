@@ -41,7 +41,7 @@ export async function POST(req: NextRequest) {
     const mimeType = imageFile.type || 'image/jpeg';
 
     const genAI = new GoogleGenerativeAI(apiKey);
-    const model = genAI.getGenerativeModel({ model: 'gemini-2.5-flash' });
+    const model = genAI.getGenerativeModel({ model: 'gemini-3.5-flash' });
 
     const prompt = `
 당신은 반려견 간식 성분표 판독 도우미 '멍체크'입니다.
