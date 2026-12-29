@@ -416,5 +416,33 @@ export default function MungCheckApp() {
                   <div className="flex justify-between px-4 py-3"><span className="text-[#6E6A63]">인</span><span className="font-medium">{result.nutrients.phosphorus}</span></div>
                 </div>
               </div>
+              {result.flagged_ingredients.length > 0 && (
+                <div>
+                  <h2 className="text-sm font-semibold mb-2">주의 원재료</h2>
+                  <div className="flex flex-wrap gap-2">
+                    {result.flagged_ingredients.map((ing, i) => (
+                      <span key={i} className="rounded-full bg-[#FAEDEB] border border-[#E8C5BF] text-[#A63A2B] px-3 py-1 text-xs">
+                        {ing}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
 
-              {result.flagged_ingredients.length >
+              <button
+                onClick={() => setStep('scan')}
+                className="w-full flex items-center justify-center gap-2 rounded-xl bg-[#1E1E1E] text-white py-4 text-sm font-semibold"
+              >
+                <RotateCcw className="w-4 h-4" /> 다른 제품 스캔하기
+              </button>
+
+              <p className="text-[11px] text-[#8A857E] leading-relaxed">
+                표시된 성분표 기반의 일반 정보이며 수의학적 진단이나 처방을 대체하지 않습니다.
+              </p>
+            </main>
+          );
+        })()}
+      </div>
+    </div>
+  );
+}
