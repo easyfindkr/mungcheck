@@ -72,6 +72,58 @@ const SAMPLE_SAFE: AnalysisResult = {
   flagged_ingredients: [],
 };
 
+// 모바일 고화질 사진을 Vercel 4.5MB 제한에 걸리지 않도록 자동 압축
+async function compressImage(file: File, maxSize = 1600, quality = 0.8): Promise<File> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      let { width, height } = img;
+
+      if (width > maxSize || height > maxSize) {
+        if (width > height) {
+          height = Math.round((height * maxSize) / width);
+          width = maxSize;
+        } else {
+          width = Math.round((width * maxSize) / height);
+          height = maxSize;
+        }
+      }
+
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) {
+        resolve(file);
+        return;
+      }
+
+      ctx.drawImage(img, 0, 0, width, height);
+      canvas.toBlob(
+        (blob) => {
+          if (!blob) {
+            resolve(file);
+            return;
+          }
+          resolve(new File([blob], 'scan.jpg', { type: 'image/jpeg' }));
+        },
+        'image/jpeg',
+        quality
+      );
+    };
+
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      resolve(file);
+    };
+
+    img.src = url;
+  });
+}
+
 export default function MungCheckApp() {
   const [step, setStep] = useState<'profile' | 'scan' | 'result'>('profile');
   const [breeds, setBreeds] = useState<BreedInfo[]>(FALLBACK_BREEDS);
@@ -135,8 +187,11 @@ export default function MungCheckApp() {
     setErrorMsg(null);
 
     try {
+      // 전송 전 이미지 자동 압축
+      const compressedFile = await compressImage(file);
+
       const formData = new FormData();
-      formData.append('image', file);
+      formData.append('image', compressedFile);
       formData.append('breed', currentBreed.name_ko);
       formData.append('age', String(age));
       formData.append('conditions', JSON.stringify(activeConditions));
@@ -146,6 +201,15 @@ export default function MungCheckApp() {
         method: 'POST',
         body: formData,
       });
+
+      const contentType = res.headers.get('content-type') || '';
+      if (!contentType.includes('application/json')) {
+        const text = await res.text();
+        if (res.status === 413 || text.includes('Request Entity Too Large')) {
+          throw new Error('사진 용량이 너무 큽니다. 더 가까이 찍거나 다른 사진으로 시도해 주세요.');
+        }
+        throw new Error(`서버 응답 오류가 발생했습니다. (${res.status})`);
+      }
 
       const data = await res.json();
       if (!res.ok) {
