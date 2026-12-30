@@ -45,6 +45,7 @@ Vercel에서 Production과 Preview 둘 다에 넣고, 바꾼 뒤에는 새로 �
 | `GROQ_API_KEY`, `GROQ_MODEL` | 둘 다 넣을 때만 쓰는 예비 판독. `qwen/qwen3.8-27b`는 작은 한글에서 없는 원료를 지어내 끔. 다시 쓰면 스캔 화면의 전송 안내에 Groq을 적어야 함 |
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | 견종 목록, 스캔 기록, 선택 로그인 |
 | `GEMINI_MODEL`, `GEMINI_FALLBACK_MODELS` | 선택 사항. 판독 모델을 바꿀 때만 사용 |
+| `KAKAO_ADMIN_KEY` | 카카오로 로그인한 사용자가 계정을 삭제할 때 카카오 연결을 끊는 데 사용. 없으면 카카오 계정을 삭제할 수 없음. 서버 전용이므로 `NEXT_PUBLIC_`을 붙이지 않음 |
 
 ## 판독 기준 고치기
 

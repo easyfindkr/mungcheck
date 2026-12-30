@@ -122,13 +122,19 @@ export const accountStore = {
     set({ message: '로그아웃했습니다. 다시 로그인하면 기록을 볼 수 있습니다.' });
   },
 
-  /** 계정과 계정에 저장한 기록을 모두 지운다. */
+  /** 계정과 계정에 저장한 기록을 모두 지운다. 카카오 계정은 카카오와의 연결을 먼저 끊고, 끊지 못하면 지우지 않는다. */
   async deleteAccount() {
     set({ message: null });
     const db = supabase();
     if (!db) return;
+    const failed = () => set({ message: '계정을 삭제하지 못했습니다. 잠시 뒤 다시 시도해 주세요.' });
+    const { data: { session } } = await db.auth.getSession();
+    if (session?.user.app_metadata.provider === PROVIDER_ID.kakao) {
+      const res = await fetch('/api/account/unlink', { method: 'POST', headers: { Authorization: `Bearer ${session.access_token}` } }).catch(() => null);
+      if (!res?.ok) return failed();
+    }
     const { error } = await db.rpc('delete_own_account');
-    if (error) return set({ message: '계정을 삭제하지 못했습니다. 잠시 뒤 다시 시도해 주세요.' });
+    if (error) return failed();
     historyStore.clear();
     await db.auth.signOut({ scope: 'local' });
     set({ signedIn: false, name: null, message: '계정과 저장한 기록을 모두 삭제했습니다.' });
