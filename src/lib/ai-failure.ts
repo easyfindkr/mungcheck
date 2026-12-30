@@ -52,41 +52,78 @@ export function classify(error: unknown): Omit<Attempt, 'model'> {
   return { kind: status === 404 ? 'no_model' : 'other', status, quota: null };
 }
 
-const ROUND_DELAY_MS = 2000;
-// 이보다 오래 걸렸으면 보호자를 더 기다리게 하지 않는다.
-const MAX_ELAPSED_MS = 20_000;
-
-const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+// 이만큼 기다려도 답이 없으면 다음 모델도 함께 부른다.
+const HEDGE_MS = 10_000;
+// 붐비는 모델을 다시 부르기 전에 쉬는 시간
+const RETRY_MS = 2_000;
+// 보호자를 이보다 오래 기다리게 하지 않는다.
+const DEADLINE_MS = 50_000;
 
 /**
- * 모델을 차례로 한 번씩 쓰고, 붐비는 모델만 잠시 뒤 한 번 더 쓴다.
- * 한도는 모델마다 따로 있고 다시 요청할 때마다 줄어들 수 있어, 한도가 찬 모델은 다시 부르지 않는다.
+ * 모델을 차례로 부르고 가장 먼저 온 답을 쓴다. 실패하면 바로, 답이 늦으면 앞 모델을 기다리면서 다음 모델을 부른다.
+ * 붐비는 모델만 한 번 더 부른다. 한도는 모델마다 따로 있어, 한도가 찬 모델은 다시 부르지 않는다.
+ * 답이 정해지면 signal로 남은 요청을 취소한다.
  */
-export async function tryModels<T>(
+export function tryModels<T>(
   models: string[],
-  work: (model: string) => Promise<T>,
-  { wait = sleep, now = Date.now }: { wait?: (ms: number) => Promise<void>; now?: () => number } = {}
+  work: (model: string, signal: AbortSignal) => Promise<T>,
+  { hedgeMs = HEDGE_MS, retryMs = RETRY_MS, deadlineMs = DEADLINE_MS } = {}
 ): Promise<{ result: T; model: string; attempts: Attempt[] }> {
-  const startedAt = now();
-  const attempts: Attempt[] = [];
-  let candidates = models;
-  for (let round = 0; round < 2 && candidates.length > 0; round++) {
-    if (round > 0) await wait(ROUND_DELAY_MS * (1 + Math.random() * 0.25));
-    const busy: string[] = [];
-    for (const model of candidates) {
-      if (attempts.length > 0 && now() - startedAt > MAX_ELAPSED_MS) throw new AllModelsFailed(attempts);
-      try {
-        return { result: await work(model), model, attempts };
-      } catch (error) {
-        const attempt = { model, ...classify(error) };
-        // 응답 형식 오류나 프로그램 오류는 상태 번호가 없다. 원래 오류를 그대로 알린다.
-        if (attempt.kind === 'other' && attempt.status === null) throw error;
-        attempts.push(attempt);
-        if (attempt.kind === 'other') throw new AllModelsFailed(attempts);
-        if (attempt.kind === 'busy') busy.push(model);
-      }
-    }
-    candidates = busy;
-  }
-  throw new AllModelsFailed(attempts);
+  return new Promise((resolve, reject) => {
+    const attempts: Attempt[] = [];
+    const queue = models.map((model) => ({ model, retry: false }));
+    const running = new Set<string>();
+    const controller = new AbortController();
+    let nextTimer: ReturnType<typeof setTimeout> | undefined;
+    let settled = false;
+    let brokenResponse: { error: unknown } | null = null;
+
+    const settle = (report: () => void) => {
+      settled = true;
+      clearTimeout(nextTimer);
+      clearTimeout(deadline);
+      report();
+      controller.abort();
+    };
+    const giveUp = () => settle(() => reject(brokenResponse ? brokenResponse.error : new AllModelsFailed(attempts)));
+
+    const startNext = () => {
+      const next = queue.shift();
+      if (!next) return;
+      const { model, retry } = next;
+      running.add(model);
+      work(model, controller.signal).then(
+        (result) => {
+          if (!settled) settle(() => resolve({ result, model, attempts }));
+        },
+        (error) => {
+          if (settled) return;
+          running.delete(model);
+          const attempt = { model, ...classify(error) };
+          if (attempt.kind === 'other') {
+            // 다시 해도 소용없으니 새로 부르지 않고, 이미 부른 모델의 답만 기다린다.
+            queue.length = 0;
+            // 응답 형식 오류나 프로그램 오류는 상태 번호가 없다. 원래 오류를 그대로 알린다.
+            if (attempt.status === null) brokenResponse ??= { error };
+          }
+          attempts.push(attempt);
+          if (attempt.kind === 'busy' && !retry) queue.push({ model, retry: true });
+          if (queue.length > 0) schedule(queue[0].retry ? retryMs : 0);
+          else if (running.size === 0) giveUp();
+        }
+      );
+      schedule(hedgeMs);
+    };
+    const schedule = (ms: number) => {
+      clearTimeout(nextTimer);
+      nextTimer = setTimeout(startNext, ms);
+    };
+
+    const deadline = setTimeout(() => {
+      for (const model of running) attempts.push({ model, kind: 'timeout', status: null, quota: null });
+      giveUp();
+    }, deadlineMs);
+    if (models.length === 0) giveUp();
+    else startNext();
+  });
 }

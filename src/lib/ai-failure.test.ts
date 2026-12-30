@@ -7,19 +7,21 @@ const http = (status: number, quotaId?: string) =>
 const DAY = 'GenerateRequestsPerDayPerProjectPerModel-FreeTier';
 const MINUTE = 'GenerateRequestsPerMinutePerProjectPerModel-FreeTier';
 
-async function run(models: string[], script: Record<string, Error[]>, clock: () => number = () => 0) {
+async function run(models: string[], script: Record<string, (Error | 'hang')[]>, deadlineMs = 500) {
   const calls: string[] = [];
+  const cancelled: string[] = [];
   const left = copy(script);
-  const outcome = await tryModels(models, async (model) => {
+  const outcome = await tryModels(models, async (model, signal) => {
     calls.push(model);
     const error = left[model]?.shift();
+    if (error === 'hang') await new Promise((_, reject) => signal.addEventListener('abort', () => { cancelled.push(model); reject(signal.reason); }));
     if (error) throw error;
     return 'ok';
-  }, { wait: async () => {}, now: clock }).catch((error) => error);
-  return { calls, outcome };
+  }, { hedgeMs: 30, retryMs: 5, deadlineMs }).catch((error) => error);
+  return { calls, cancelled, outcome };
 }
 // Error는 structuredClone에서 status를 잃으므로 배열만 복사한다.
-const copy = (script: Record<string, Error[]>) => Object.fromEntries(Object.entries(script).map(([k, v]) => [k, [...v]]));
+const copy = <T>(script: Record<string, T[]>) => Object.fromEntries(Object.entries(script).map(([k, v]) => [k, [...v]]));
 
 test('혼잡, 분당 한도, 하루 한도를 구분한다', () => {
   assert.equal(classify(http(503)).kind, 'busy');
@@ -55,8 +57,21 @@ test('다시 해도 소용없는 오류와 형식 오류는 바로 멈춘다', a
   assert.deepEqual([calls, outcome], [['a'], broken]);
 });
 
-test('오래 걸렸으면 더 시도하지 않는다', async () => {
-  let t = 0;
-  const { calls, outcome } = await run(['a', 'b'], { a: [new DOMException('aborted', 'AbortError') as unknown as Error] }, () => (t += 30_000));
-  assert.deepEqual([calls, outcome.kind], [['a'], 'timeout']);
+test('첫 모델이 붐비고 다음 모델이 늦어도 세 번째 모델의 답을 쓴다', async () => {
+  const { calls, cancelled, outcome } = await run(['a', 'b', 'c'], { a: [http(503)], b: ['hang'] });
+  assert.deepEqual([calls, outcome.model, cancelled], [['a', 'b', 'c'], 'c', ['b']]);
+});
+
+test('모두 늦으면 정한 시간에 멈추고 남은 요청을 취소한다', async () => {
+  const { calls, cancelled, outcome } = await run(['a', 'b'], { a: ['hang'], b: ['hang'] }, 100);
+  assert.deepEqual([calls, cancelled, outcome.kind, outcome.code], [['a', 'b'], ['a', 'b'], 'timeout', 'T']);
+});
+
+test('한 모델의 응답이 깨져도 이미 부른 모델의 답을 기다린다', async () => {
+  const outcome = await tryModels(['a', 'b'], async (model) => {
+    if (model === 'b') throw new SyntaxError('bad json');
+    await new Promise((resolve) => setTimeout(resolve, 60));
+    return 'ok';
+  }, { hedgeMs: 10 });
+  assert.equal(outcome.model, 'a');
 });
