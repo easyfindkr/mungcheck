@@ -141,13 +141,14 @@ function getReaders(): LabelReader[] {
   ];
   const gemini = GEMINI_API_KEY ? createGeminiReaders(GEMINI_API_KEY, [...new Set(names.map((name) => name.trim()).filter(Boolean))]) : [];
   const groq = GROQ_API_KEY ? [createGroqReader(GROQ_API_KEY, process.env.GROQ_MODEL || DEFAULT_GROQ_MODEL)] : [];
-  const readers = [...gemini.slice(0, 1), ...groq, ...gemini.slice(1)];
-  if (readers.length === 0) throw new ExtractionError('GEMINI_API_KEY and GROQ_API_KEY are not set');
-  return readers;
+  return [...gemini.slice(0, 1), ...groq, ...gemini.slice(1)];
 }
+
+export const getReaderNames = () => getReaders().map((reader) => reader.name);
 
 export async function extractLabel(image: LabelImage): Promise<Label> {
   const readers = new Map(getReaders().map((reader) => [reader.name, reader]));
+  if (readers.size === 0) throw new ExtractionError('GEMINI_API_KEY and GROQ_API_KEY are not set');
   const startedAt = Date.now();
   const { result, model, attempts } = await tryModels([...readers.keys()], async (name, signal) => {
     const label = parseLabel(await readers.get(name)!.read(image, signal));
