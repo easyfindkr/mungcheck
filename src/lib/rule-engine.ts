@@ -15,7 +15,8 @@ import {
 
 /** 확인 필요가 나온 이유. 결과 맨 위의 설명을 고르는 데 쓴다. */
 type Cause =
-  | { kind: 'harmful' | 'unread' | 'unclear' | 'no_rule' }
+  | { kind: 'harmful' | 'unread' | 'unclear' }
+  | { kind: 'no_rule'; conditions: string[] }
   | { kind: 'nutrient'; gap: Gap['cause']; condition: string };
 
 export type Finding = {
@@ -30,6 +31,8 @@ export type Finding = {
   /** 수치 기준의 출처 */
   reference?: Reference;
   cause?: Cause;
+  /** 질환 기준과 견준 성분 */
+  compared?: { condition: string; nutrient: string };
 };
 
 export type Assessment = {
@@ -101,7 +104,7 @@ function evaluate(rule: Rule, label: Label): Finding | null {
     const comparison = compareToLimit(label, id, limit);
     const name = NUTRIENT_NAMES[id];
     const condition = rule.target.kind === 'condition' ? CONDITIONS[rule.target.id] : '';
-    const base = { ruleId: rule.id, ingredients: [], reference: limit.reference };
+    const base = { ruleId: rule.id, ingredients: [], reference: limit.reference, compared: { condition, nutrient: name } };
     if (comparison.kind === 'over') {
       return { ...base, status: rule.status, title: `${shown}, 공개 기준을 넘음`, detail: `계산하면 ${comparison.amount}입니다.`, more: limit.text };
     }
@@ -192,7 +195,7 @@ function checkUncoveredConditions(profile: PetProfile, rules: Rule[]): Finding[]
     title: `아직 판정 기준이 없는 질환: ${names.join(', ')}`,
     detail: '이 질환에 맞는 제품인지 판단할 수 없어요. 수의사에게 성분표를 보여 주고 확인해 주세요.',
     ingredients: [],
-    cause: { kind: 'no_rule' },
+    cause: { kind: 'no_rule', conditions: names },
   }];
 }
 
