@@ -23,7 +23,7 @@ const notDeclared = (id: NutrientId): Nutrient => ({
 export const SAMPLES: { title: string; description: string; label: Label }[] = [
   {
     title: '닭고기 치즈 져키',
-    description: '닭고기, 치즈, 밀 글루텐 · 인 미표기',
+    description: '닭고기, 치즈, 밀 글루텐 · 지방 15% 이상',
     label: {
       productName: '닭고기 치즈 져키 (가상 제품)',
       ingredientsVisibility: 'complete',
@@ -34,6 +34,7 @@ export const SAMPLES: { title: string; description: string; label: Label }[] = [
         declared('fat', '조지방', 15, 'min'),
         declared('sodium', '나트륨', 0.8, 'max'),
         notDeclared('phosphorus'),
+        declared('moisture', '수분', 18, 'max'),
       ],
     },
   },
@@ -50,6 +51,7 @@ export const SAMPLES: { title: string; description: string; label: Label }[] = [
         declared('fat', '조지방', 1.8, 'min'),
         declared('sodium', '나트륨', 0.12, 'max'),
         declared('phosphorus', '인', 0.18, 'min'),
+        declared('moisture', '수분', 15, 'max'),
       ],
     },
   },

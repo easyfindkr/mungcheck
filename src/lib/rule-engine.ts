@@ -1,10 +1,12 @@
 import { formatNutrient, NUTRIENT_NAMES, type Label } from './label.ts';
+import { compareToLimit } from './nutrient-conversion.ts';
 import { ALLERGENS, type PetProfile } from './profile.ts';
 import {
   INGREDIENTS,
   RULE_VERSION,
   RULES,
   type IngredientEntry,
+  type Reference,
   type Rule,
   type Status,
 } from './assessment-rules.ts';
@@ -18,6 +20,8 @@ export type Finding = {
   detail: string;
   /** 근거가 된 원재료 표기 */
   ingredients: string[];
+  /** 수치 기준의 출처 */
+  reference?: Reference;
 };
 
 export type Assessment = {
@@ -26,8 +30,13 @@ export type Assessment = {
   ruleVersion: string;
 };
 
-// 기획서 4.3의 우선순위. 확실한 위험이 가장 앞서고, 정보 부족은 주의보다 앞선다.
-const PRIORITY: Status[] = ['red', 'gray', 'amber', 'green'];
+// 기획서 4.3에 따라 급여 주의, 확인 필요, 주의 순서다.
+// 다만 질환별 공개 기준을 넘은 주의는 다른 항목이 미표기라는 이유로 가려지지 않게 확인 필요보다 앞에 둔다.
+function rank(finding: Finding): number {
+  if (finding.status === 'red') return 0;
+  if (finding.status === 'amber' && finding.reference) return 1;
+  return finding.status === 'gray' ? 2 : 3;
+}
 
 // 한글은 띄어쓰기를 없애고, 영어는 단어 경계를 남긴다.
 const normalize = (raw: string) =>
@@ -58,19 +67,25 @@ function applies(rule: Rule, profile: PetProfile): boolean {
 function evaluate(rule: Rule, label: Label): Finding | null {
   const { check } = rule;
 
-  if (check.kind === 'nutrient_needed') {
-    const nutrient = label.nutrients.find((n) => n.id === check.nutrient);
-    const name = NUTRIENT_NAMES[check.nutrient];
-    const declared = nutrient?.state === 'declared';
-    return {
-      ruleId: rule.id,
-      status: rule.status,
-      title: declared ? `${name} ${formatNutrient(nutrient)}, 판정 기준 준비 중` : `${name} 함량을 확인할 수 없음`,
-      detail: declared
-        ? `${rule.detail} 수의학 검수를 마친 수치 기준이 아직 없어 표시된 값만 보여 드립니다.`
-        : `${rule.detail} 제조사나 수의사에게 문의해 주세요.`,
-      ingredients: [],
-    };
+  if (check.kind === 'nutrient_limit') {
+    const { nutrient: id, limit } = check;
+    const nutrient = label.nutrients.find((n) => n.id === id);
+    const shown = nutrient?.state === 'declared' ? `${NUTRIENT_NAMES[id]} ${formatNutrient(nutrient)}` : NUTRIENT_NAMES[id];
+    const comparison = compareToLimit(label, id, limit);
+    const base = { ruleId: rule.id, ingredients: [], reference: limit.reference };
+    switch (comparison.kind) {
+      case 'over':
+        return { ...base, status: rule.status, title: `${shown}, 공개 기준을 넘음`, detail: `${comparison.amount}입니다. ${limit.text}` };
+      case 'not_over':
+        return {
+          ...base,
+          status: 'gray',
+          title: `${shown}, 적합한지 확인 필요`,
+          detail: `${comparison.amount}입니다. 표기만으로는 적합하다고 판단할 수 없습니다. ${limit.text}`,
+        };
+      case 'unknown':
+        return { ...base, status: 'gray', title: `${shown}, 기준과 비교할 수 없음`, detail: `${comparison.reason} ${limit.text}` };
+    }
   }
 
   const entry: IngredientEntry = INGREDIENTS[check.ingredient];
@@ -125,7 +140,7 @@ export function assess(label: Label, profile: PetProfile, rules: Rule[] = RULES)
     ...rules.filter((rule) => applies(rule, profile)).flatMap((rule) => evaluate(rule, label) ?? []),
     ...checkAvoided(label, profile),
     ...checkVisibility(label, profile),
-  ].sort((a, b) => PRIORITY.indexOf(a.status) - PRIORITY.indexOf(b.status));
+  ].sort((a, b) => rank(a) - rank(b));
 
   return { status: findings[0]?.status ?? 'green', findings, ruleVersion: RULE_VERSION };
 }

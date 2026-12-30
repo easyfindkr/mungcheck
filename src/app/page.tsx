@@ -520,6 +520,14 @@ export default function MungCheckApp() {
                           {f.ingredients.length > 0 && (
                             <p className="mt-0.5 text-xs text-[#6E6A63]">원재료 표기: {f.ingredients.join(', ')}</p>
                           )}
+                          {f.reference && (
+                            <p className="mt-0.5 text-xs text-[#6E6A63]">
+                              출처:{' '}
+                              <a href={f.reference.url} target="_blank" rel="noreferrer" className="underline underline-offset-2">
+                                {f.reference.name}
+                              </a>
+                            </p>
+                          )}
                         </div>
                       </li>
                     ))}
@@ -563,7 +571,7 @@ export default function MungCheckApp() {
               </button>
 
               <p className="text-[11px] text-[#8A857E] leading-relaxed">
-                판독 기준은 아직 수의학 검수를 받지 않았습니다.
+                공개 자료를 바탕으로 한 판독 기준이며, 아직 수의학 검수를 받지 않았습니다.
               </p>
             </main>
           );

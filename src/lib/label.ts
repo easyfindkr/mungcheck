@@ -10,6 +10,7 @@ export const NUTRIENT_IDS = [
   'calcium',
   'phosphorus',
   'sodium',
+  'calories',
 ] as const;
 export type NutrientId = (typeof NUTRIENT_IDS)[number];
 
@@ -22,6 +23,7 @@ export const NUTRIENT_NAMES: Record<NutrientId, string> = {
   calcium: '칼슘',
   phosphorus: '인',
   sodium: '나트륨',
+  calories: '열량',
 };
 
 export const QUALIFIERS = ['min', 'max', 'exact', 'unknown'] as const;

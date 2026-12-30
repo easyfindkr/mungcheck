@@ -40,7 +40,7 @@ test('샘플은 검증을 거쳐도 값이 그대로다', () => {
 
 test('자일리톨은 모든 반려견에게 급여 주의이고 가장 먼저 나온다', () => {
   for (const name of ['자일리톨', '자일 리톨', 'Xylitol', 'Birch Sugar', '감미료(자일리톨)', '설탕 무첨가 자일리톨']) {
-    const result = assess(label(['고구마', name]), profile({ conditions: ['kidney'], avoidIngredients: ['고구마'] }));
+    const result = assess(label(['고구마', name]), profile({ conditions: ['heart'], avoidIngredients: ['고구마'] }));
     assert.equal(result.status, 'red', name);
     assert.equal(result.findings[0].ruleId, 'toxic-xylitol');
     assert.deepEqual(result.findings.map((f) => f.status), ['red', 'gray', 'amber']);
@@ -78,17 +78,66 @@ test('원재료명을 다 읽지 못하면 주의사항 없음이 될 수 없다
   assert.equal(assess(label(['닭고기'], { ingredientsVisibility: 'partial' }), profile({ allergies: ['chicken'] })).status, 'red');
 });
 
-test('질환 관련 수치가 있어도 검수된 기준이 없으면 확인 필요다', () => {
-  const low = label(['고구마'], { nutrients: [nutrient('fat', 0.1, '조지방 0.1% 이상')] });
-  const result = assess(low, profile({ conditions: ['pancreatitis'] }));
-  assert.equal(result.status, 'gray');
-  assert.match(result.findings[0].title, /0\.1% 이상/);
+const declared = (id: string, value: number, unit: string, qualifier: string) => ({ id, state: 'declared', value, unit, qualifier, evidence: `${value}` });
+const check = (condition: 'kidney' | 'heart' | 'pancreatitis', ruleId: string, nutrients: unknown[]) => {
+  const result = assess(label(['고구마'], { nutrients }), profile({ conditions: [condition] }));
+  return { overall: result.status, finding: result.findings.find((f) => f.ruleId === ruleId)! };
+};
+
+test('인과 나트륨은 열량이 있고 공개 기준에 닿거나 넘을 때만 주의다', () => {
+  const kcal = declared('calories', 300, 'kcal/100g', 'unknown');
+  const cases: [unknown[], string][] = [
+    [[declared('phosphorus', 0.45, '%', 'min'), kcal], 'amber'], // 150mg/100kcal
+    [[declared('phosphorus', 0.44, '%', 'min'), kcal], 'gray'],
+    [[declared('phosphorus', 4500, 'mg/kg', 'min'), declared('calories', 3000, 'kcal/kg', 'exact')], 'amber'],
+    [[declared('phosphorus', 5, '%', 'min')], 'gray'], // 열량 없음
+    [[declared('phosphorus', 5, '%', 'min'), declared('calories', 10, 'kcal/개', 'exact')], 'gray'],
+    [[declared('phosphorus', 5, '%', 'min'), declared('calories', 300, 'kcal/100g', 'min')], 'gray'],
+    [[declared('phosphorus', 5, '%', 'max'), kcal], 'gray'], // 최대치는 초과 근거가 아님
+    [[declared('phosphorus', 5, 'g', 'min'), kcal], 'gray'],
+  ];
+  for (const [nutrients, expected] of cases) {
+    assert.equal(check('kidney', 'kidney-phosphorus', nutrients).finding.status, expected, JSON.stringify(nutrients));
+  }
+  assert.equal(check('heart', 'heart-sodium', [declared('sodium', 0.3, '%', 'min'), kcal]).finding.status, 'amber');
+  assert.equal(check('heart', 'heart-sodium', [declared('sodium', 0.29, '%', 'min'), kcal]).finding.status, 'gray');
 });
 
-test('검수 전에는 수치 기준 규칙이 없다', () => {
-  for (const rule of RULES) {
-    assert.ok(['ingredient', 'nutrient_needed'].includes(rule.check.kind));
-    if (rule.check.kind === 'nutrient_needed') assert.equal(rule.status, 'gray');
+test('췌장염 지방은 수분을 뺀 값이 15%를 넘을 때만 주의다', () => {
+  const fat = (value: number, qualifier: string, water?: number) =>
+    check('pancreatitis', 'pancreatitis-fat', [declared('fat', value, '%', qualifier), ...(water === undefined ? [] : [declared('moisture', water, '%', 'max')])]);
+  assert.equal(fat(12, 'min', 20).finding.status, 'gray'); // 정확히 15%
+  assert.equal(fat(12.1, 'min', 20).finding.status, 'amber');
+  assert.equal(fat(30, 'min').finding.status, 'gray');
+  assert.equal(fat(30, 'max', 20).finding.status, 'gray');
+  assert.equal(fat(30, 'min', 100).finding.status, 'gray');
+  const over = fat(24, 'min', 18);
+  assert.match(over.finding.detail, /약 29\.3%.*Purina.*MSD/);
+  assert.equal(over.finding.reference?.name, 'Purina Institute');
+});
+
+test('기준 초과는 다른 항목이 미표기여도 주의로 보이고, 유해 원료보다는 뒤다', () => {
+  const nutrients = [declared('phosphorus', 1, '%', 'min'), declared('calories', 300, 'kcal/100g', 'exact')];
+  assert.equal(check('kidney', 'kidney-phosphorus', nutrients).overall, 'amber');
+  assert.equal(assess(label(['자일리톨'], { nutrients }), profile({ conditions: ['kidney'] })).status, 'red');
+});
+
+test('수치가 아무리 낮아도 질환이 있으면 주의사항 없음이 되지 않는다', () => {
+  const nutrients = [
+    ...['fat', 'sodium', 'phosphorus'].map((id) => declared(id, 0.01, '%', 'min')),
+    declared('moisture', 10, '%', 'max'),
+    declared('calories', 300, 'kcal/100g', 'exact'),
+  ];
+  for (const id of ['kidney', 'heart', 'pancreatitis'] as const) {
+    assert.equal(assess(label(['고구마'], { nutrients }), profile({ conditions: [id] })).status, 'gray', id);
+  }
+});
+
+test('수치 규칙은 주의까지만 내리고 출처가 있다', () => {
+  for (const { check: c, status } of RULES) {
+    if (c.kind !== 'nutrient_limit') continue;
+    assert.equal(status, 'amber');
+    assert.match(c.limit.reference.url, /^https:/);
   }
 });
 

@@ -3,10 +3,12 @@ import type { AllergenId, ConditionId } from './profile.ts';
 
 // 판독 기준 데이터. 3단계에서 Supabase의 assessment_rules 테이블로 옮긴다.
 //
-// 수의학 검수 전에는 영양소 수치 기준(예: 지방 몇 % 이상)을 넣지 않는다.
-// 질환별 규칙은 "이 항목을 확인해야 한다"까지만 담고, 결과는 항상 확인 필요다.
+// 질환별 수치는 공개 자료의 값이며 수의학 검수를 받지 않았다.
+// Hank 결정(2026-12-30): 공개 기준을 넘을 때만 출처와 함께 주의로 표시하고,
+// 나머지는 확인 필요로 둔다. 수치가 기준보다 낮다는 이유로 녹색 판정을 내리지 않는다.
+// 근거 정리: https://claude.ai/artifact/R8YFqP8xH8MdEDDqmYUd8H
 
-export const RULE_VERSION = '2026-12-30.1';
+export const RULE_VERSION = '2026-12-30.2';
 
 export type Status = 'red' | 'gray' | 'amber' | 'green';
 
@@ -54,9 +56,21 @@ export type RuleTarget =
   | { kind: 'condition'; id: ConditionId }
   | { kind: 'allergy'; id: AllergenId };
 
+/** 공개 자료의 기준. over는 이 값부터 기준을 벗어난 것으로 볼지, 이 값을 넘어야 볼지를 뜻한다. */
+export type NutrientLimit = {
+  basis: 'mg_per_100kcal' | 'dry_matter_percent';
+  value: number;
+  over: 'at_or_above' | 'above';
+  /** 보호자에게 보여 줄 기준 설명 */
+  text: string;
+  reference: Reference;
+};
+
+export type Reference = { name: string; url: string };
+
 export type RuleCheck =
   | { kind: 'ingredient'; ingredient: IngredientId }
-  | { kind: 'nutrient_needed'; nutrient: NutrientId };
+  | { kind: 'nutrient_limit'; nutrient: NutrientId; limit: NutrientLimit };
 
 export type Rule = {
   id: string;
@@ -75,6 +89,16 @@ const HANK = 'Hank 요청 2026-12-30';
 const FDA_XYLITOL = 'https://www.fda.gov/animal-veterinary/animal-health-literacy/paws-xylitol-toxic-dogs';
 const AKC = 'https://www.akc.org/expert-advice/health/dont-feed-your-dog-these-foods-fda-warns';
 
+const TUFTS_KIDNEY: Reference = { name: 'Tufts 수의영양', url: 'https://sites.tufts.edu/petfoodology/?p=9316' };
+const TUFTS_HEART: Reference = {
+  name: 'Tufts 심장',
+  url: 'https://vet.tufts.edu/foster-hospital-small-animals/specialty-services/cardiology/heartsmart/heart-disease-nutrition',
+};
+const PURINA: Reference = {
+  name: 'Purina Institute',
+  url: 'https://www.purinainstitute.com/sites/default/files/2022-03/Chronic-Pancreatitis-in-Dogs.pdf',
+};
+
 const TOXIC_DETAIL = '반려견에게 위험할 수 있는 원료입니다. 이미 먹었다면 바로 동물병원에 문의하세요.';
 const UNREVIEWED_TOXIC_DETAIL =
   '반려견에게 해로울 수 있다고 알려진 원료입니다. 이미 먹었다면 동물병원에 문의하세요.';
@@ -90,6 +114,16 @@ const allergyRule = (id: AllergenId): Rule => ({
   reviewedAt: null,
 });
 
+const limitRule = (condition: ConditionId, nutrient: NutrientId, limit: NutrientLimit): Rule => ({
+  id: `${condition}-${nutrient}`,
+  target: { kind: 'condition', id: condition },
+  check: { kind: 'nutrient_limit', nutrient, limit },
+  status: 'amber',
+  detail: limit.text,
+  source: limit.reference.url,
+  reviewedAt: null,
+});
+
 export const RULES: Rule[] = [
   { id: 'toxic-xylitol', target: { kind: 'all' }, check: { kind: 'ingredient', ingredient: 'xylitol' }, status: 'red', detail: TOXIC_DETAIL, source: FDA_XYLITOL, reviewedAt: null },
   { id: 'toxic-grape', target: { kind: 'all' }, check: { kind: 'ingredient', ingredient: 'grape' }, status: 'red', detail: TOXIC_DETAIL, source: `${PRD}, ${AKC}`, reviewedAt: null },
@@ -101,7 +135,33 @@ export const RULES: Rule[] = [
   allergyRule('beef'),
   allergyRule('gluten'),
   allergyRule('egg'),
-  { id: 'kidney-phosphorus', target: { kind: 'condition', id: 'kidney' }, check: { kind: 'nutrient_needed', nutrient: 'phosphorus' }, status: 'gray', detail: '신장질환이 있으면 인 함량을 확인해야 합니다.', source: HANK, reviewedAt: null },
-  { id: 'pancreatitis-fat', target: { kind: 'condition', id: 'pancreatitis' }, check: { kind: 'nutrient_needed', nutrient: 'fat' }, status: 'gray', detail: '췌장염이 있으면 지방 함량을 확인해야 합니다.', source: HANK, reviewedAt: null },
-  { id: 'heart-sodium', target: { kind: 'condition', id: 'heart' }, check: { kind: 'nutrient_needed', nutrient: 'sodium' }, status: 'gray', detail: '심장질환이 있으면 나트륨 함량을 확인해야 합니다.', source: PRD, reviewedAt: null },
+  limitRule('kidney', 'phosphorus', {
+    basis: 'mg_per_100kcal',
+    value: 150,
+    over: 'at_or_above',
+    text: '신장질환 간식 공개 기준은 100kcal당 인 150mg 미만입니다.',
+    reference: TUFTS_KIDNEY,
+  }),
+  limitRule('kidney', 'sodium', {
+    basis: 'mg_per_100kcal',
+    value: 100,
+    over: 'at_or_above',
+    text: '신장질환 간식 공개 기준은 100kcal당 나트륨 100mg 미만입니다.',
+    reference: TUFTS_KIDNEY,
+  }),
+  limitRule('heart', 'sodium', {
+    basis: 'mg_per_100kcal',
+    value: 100,
+    over: 'at_or_above',
+    text: '심장질환 공개 기준은 100kcal당 나트륨 100mg 미만입니다. 약을 숨겨 먹이는 간식에 대한 수치입니다.',
+    reference: TUFTS_HEART,
+  }),
+  // MSD 수의 매뉴얼은 20g/1,000kcal 미만으로 더 엄격하다. 어느 쪽을 쓸지는 수의사와 협의한다.
+  limitRule('pancreatitis', 'fat', {
+    basis: 'dry_matter_percent',
+    value: 15,
+    over: 'above',
+    text: '췌장염 공개 기준 중 Purina의 수분 제외 지방 15% 이하를 적용했습니다. MSD 수의 매뉴얼은 이보다 엄격합니다.',
+    reference: PURINA,
+  }),
 ];

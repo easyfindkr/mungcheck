@@ -25,6 +25,7 @@ const PROMPT = `
 - nutrients: 항목마다 하나씩.
   - state: 값이 읽히면 declared, 표에 항목이 없으면 not_declared, 흐리거나 잘렸으면 unreadable, 값이나 단위가 불확실하면 ambiguous.
   - value와 unit: 표기된 숫자와 단위 그대로. 환산하지 않기. declared가 아니면 null.
+  - unit은 기준량까지 적기. 예: "%", "mg/100g", "kcal/100g", "kcal/kg", "kcal/개". 열량의 기준량이 안 보이면 ambiguous.
   - qualifier: 이상은 min, 이하는 max, 정확한 값은 exact, 모르면 unknown.
   - evidence: 값이 적힌 문구를 그대로 옮기기. 예: "조지방 12% 이상". 없으면 null.
 - 원재료에 소금이나 인산염이 있어도 나트륨이나 인의 수치를 추정하지 않기.
