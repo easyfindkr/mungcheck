@@ -6,7 +6,7 @@ import { summarizeProfile, type DogProfile } from './saved-profile.ts';
 /** 카카오톡 같은 곳에 붙여 넣을 결과 글. 받는 사람이 다른 반려견에게 적용하지 않도록 판정 조건을 함께 적는다. */
 export function shareText(label: Label, assessment: Assessment, profile: DogProfile, url: string): string {
   const { label: verdict, summary } = STATUS_TEXT[assessment.status];
-  const reasons = assessment.findings.map((f) => `- ${STATUS_TEXT[f.status].label}: ${f.title}`);
+  const reasons = assessment.findings.map((f) => `- ${STATUS_TEXT[f.status].label} · ${f.title}`);
   return [
     `[멍체크] ${verdict}`,
     `제품: ${label.productName ?? UNKNOWN_PRODUCT}`,

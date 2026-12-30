@@ -206,7 +206,6 @@ export default function MungCheckApp() {
           profile={profile}
           label={reading.label}
           source={reading.source}
-          watch={watch.filter((item) => item.on).map((item) => item.name)}
           assessment={assessment}
           busy={busy}
           error={error}

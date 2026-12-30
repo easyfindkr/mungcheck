@@ -39,11 +39,17 @@ function Reason({ finding }: { finding: Finding }) {
         </p>
         <p className="mt-0.5">{finding.detail}</p>
         {finding.ingredients.length > 0 && <p>원재료 표기: {finding.ingredients.join(', ')}</p>}
-        {finding.reference && (
-          <p>
-            출처:{' '}
-            <a href={finding.reference.url} target="_blank" rel="noreferrer" className="underline underline-offset-2">{finding.reference.name}</a>
-          </p>
+        {finding.more && (
+          <details className="mt-0.5">
+            <summary className={`inline-flex min-h-11 cursor-pointer items-center text-[14px] font-semibold underline underline-offset-4 ${focus}`}>자세히</summary>
+            <p>{finding.more}</p>
+            {finding.reference && (
+              <p>
+                출처:{' '}
+                <a href={finding.reference.url} target="_blank" rel="noreferrer" className="underline underline-offset-2">{finding.reference.name}</a>
+              </p>
+            )}
+          </details>
         )}
       </div>
     </li>
@@ -164,8 +170,6 @@ type Props = {
 } & (
   | {
       sharedStatus?: undefined;
-      /** 흔히 살피는 항목. 메모로만 보여 준다. */
-      watch: string[];
       busy: boolean;
       error: string | null;
       onEditProfile: () => void;
@@ -192,7 +196,6 @@ export function ResultScreen(props: Props) {
     <>
       <p className="text-[17px] font-bold">{own ? dog : '공유받은 결과'}</p>
       <p className="mt-1 text-[15px] leading-relaxed text-muted">{own ? '' : '판정 조건: '}{summarizeProfile(profile) || '등록한 질환이나 알레르기 없음'}</p>
-      {own && own.watch.length > 0 && <p className="mt-1 text-[14px] leading-relaxed text-faint">살피는 항목(판정에 쓰지 않음): {own.watch.join(', ')}</p>}
       {!own && <p className="mt-1 text-[14px] leading-relaxed text-faint">이 조건의 반려견에게 맞춘 결과입니다. 다른 반려견에게는 결과가 다를 수 있습니다.</p>}
     </>
   );
@@ -221,7 +224,7 @@ export function ResultScreen(props: Props) {
             <p className="mt-3 text-[18px] font-semibold leading-snug">{label.productName ?? UNKNOWN_PRODUCT}</p>
           </div>
         </div>
-        <p className="mt-6 text-[16px] leading-relaxed text-body">{tone.summary}</p>
+        <p className="mt-6 text-[16px] leading-relaxed text-body">{assessment.summary ?? tone.summary}</p>
         {assessment.findings.length > 0 && (
           <ul className="mt-6 space-y-5">
             {assessment.findings.map((finding) => <Reason key={finding.ruleId + finding.title} finding={finding} />)}
