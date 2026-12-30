@@ -12,6 +12,15 @@ export class SmallTextError extends Error {
   }
 }
 
+/** 하루 횟수를 모두 썼다. 로그인하지 않았으면 로그인해서 더 읽을 수 있다. */
+export class LimitError extends Error {
+  readonly canLogin: boolean;
+  constructor(message: string, canLogin: boolean) {
+    super(message);
+    this.canLogin = canLogin;
+  }
+}
+
 export async function postForResult<T>(url: string, init: RequestInit): Promise<T> {
   const res = await fetch(url, { method: 'POST', ...init }).catch(() => {
     throw new RetryableError('서버에 연결하지 못했습니다. 인터넷 연결을 확인하고 다시 시도해 주세요.');
@@ -22,6 +31,7 @@ export async function postForResult<T>(url: string, init: RequestInit): Promise<
   const data = await res.json().catch(() => null);
   if (res.ok && data) return data;
   const message = data?.error || '일시적인 문제가 생겼습니다. 잠시 뒤 다시 시도해 주세요.';
+  if (data?.code === 'limit_guest' || data?.code === 'limit_member') throw new LimitError(message, data.code === 'limit_guest');
   throw res.status >= 500 || res.ok ? new RetryableError(message) : new Error(message);
 }
 

@@ -16,7 +16,7 @@ import { compareLabels, missingParts } from '@/lib/label-merge';
 import type { Assessment } from '@/lib/rule-engine';
 import { isRecordable } from '@/lib/scan-history';
 import { profileStore, toPetProfile, watchItems, type DogProfile } from '@/lib/saved-profile';
-import { compressImage, postForResult, RetryableError, SmallTextError } from '@/lib/scan-client';
+import { compressImage, LimitError, postForResult, RetryableError, SmallTextError } from '@/lib/scan-client';
 
 /** id는 기록에 남기는 스캔에만 있다. 샘플은 저장하지 않는다. */
 type Reading = { label: Label; source: LabelSource; id: string | null };
@@ -36,6 +36,7 @@ export default function MungCheckApp() {
   const [error, setError] = useState<string | null>(null);
   // 글자가 작거나 일시적 오류일 때만 남겨 두고, 사진을 다시 고르지 않아도 되게 한다.
   const [failedPhoto, setFailedPhoto] = useState<{ file: File; smallText: boolean } | null>(null);
+  const [offerLogin, setOfferLogin] = useState(false);
   // 못 읽은 부분을 더 찍는 중이면 앞의 결과에 합친다. second는 합치기 전에 보호자에게 확인받을 새 사진의 결과다.
   const [adding, setAdding] = useState<{ second: Result | null } | null>(null);
   const job = useRef<AbortController | null>(null);
@@ -62,6 +63,7 @@ export default function MungCheckApp() {
     setPreview(null);
     setError(null);
     setFailedPhoto(null);
+    setOfferLogin(false);
   };
 
   const accept = (next: Result) => {
@@ -91,6 +93,7 @@ export default function MungCheckApp() {
     } catch (err) {
       if (controller.signal.aborted) return false;
       setError(err instanceof Error ? err.message : '오류가 발생했습니다.');
+      setOfferLogin(err instanceof LimitError && err.canLogin);
       if (photo && (err instanceof RetryableError || err instanceof SmallTextError)) setFailedPhoto({ file: photo, smallText: err instanceof SmallTextError });
       return false;
     } finally {
@@ -120,7 +123,7 @@ export default function MungCheckApp() {
       body.append('image', file);
       if (smallText) body.append('smallText', '1');
       body.append('profile', JSON.stringify(toPetProfile(profile)));
-      const result = await postForResult<{ label: Label; assessment: Assessment }>('/api/analyze', { body, signal });
+      const result = await postForResult<{ label: Label; assessment: Assessment }>('/api/analyze', { body, signal, headers: await accountStore.authorization() });
       return { ...result, source: 'photo', id: crypto.randomUUID() };
     }, photo, adding ? review : accept);
 
@@ -199,6 +202,7 @@ export default function MungCheckApp() {
           adding={adding && reading ? { missing: missingParts(reading.label), onBack: () => go('result') } : null}
           onRetry={failedPhoto ? () => analyzePhoto(failedPhoto.file, failedPhoto.smallText) : null}
           smallText={failedPhoto?.smallText ?? false}
+          onLogin={offerLogin ? () => go('history') : null}
         />
       )}
       {screen === 'result' && reading && assessment && (

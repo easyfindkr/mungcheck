@@ -89,6 +89,13 @@ export const accountStore = {
     }
   },
 
+  /** 서버에 로그인한 사람임을 알리는 머리글. 로그인하지 않았으면 비어 있다. */
+  async authorization(): Promise<Record<string, string>> {
+    if (!state.signedIn) return {};
+    const session = await supabase()?.auth.getSession().then(({ data }) => data.session, () => null);
+    return session ? { Authorization: `Bearer ${session.access_token}` } : {};
+  },
+
   async signIn(provider: LoginProvider) {
     set({ message: null });
     const db = supabase();

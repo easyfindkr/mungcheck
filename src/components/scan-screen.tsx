@@ -4,6 +4,7 @@ import { useRef, useState, type ChangeEvent } from 'react';
 import type { Label } from '@/lib/label';
 import { SAMPLES } from '@/lib/samples';
 import { ProductSearch } from './product-search';
+import { DAILY_SCANS } from '@/lib/scan-limit-values';
 import { card, ErrorNote, focus, PageTitle, primary, secondary, textButton } from './ui';
 
 const ART_ROWS = [['조단백', '9%'], ['조지방', '1.8%'], ['나트륨', '0.12%'], ['수분', '15%']];
@@ -61,11 +62,13 @@ type Props = {
   onRetry: (() => void) | null;
   /** 글자가 작은 사진이라 멈췄다. 그대로 읽으면 확인 필요로 나온다. */
   smallText: boolean;
+  /** 하루 횟수를 다 썼고 로그인하면 더 읽을 수 있을 때만 있다. */
+  onLogin: (() => void) | null;
   /** 앞의 결과에서 못 읽은 부분을 더 찍는 중이면 있다. */
   adding: { missing: string[]; onBack: () => void } | null;
 };
 
-export function ScanScreen({ preview, busy, error, onPhoto, onSample, onProduct, onCancel, onRetry, smallText, adding }: Props) {
+export function ScanScreen({ preview, busy, error, onPhoto, onSample, onProduct, onCancel, onRetry, smallText, onLogin, adding }: Props) {
   const camera = useRef<HTMLInputElement>(null);
   const album = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
@@ -96,6 +99,7 @@ export function ScanScreen({ preview, busy, error, onPhoto, onSample, onProduct,
           {onRetry && (
             <button type="button" onClick={onRetry} className={`${secondary} mb-1 mt-3 w-full text-ink`}>{smallText ? '이대로 읽기 (확인 필요로 나옵니다)' : '같은 사진으로 다시 시도'}</button>
           )}
+          {onLogin && <button type="button" onClick={onLogin} className={`${secondary} mb-1 mt-3 w-full text-ink`}>로그인하러 가기</button>}
         </ErrorNote>
       )}
 
@@ -124,7 +128,8 @@ export function ScanScreen({ preview, busy, error, onPhoto, onSample, onProduct,
         <button type="button" className={`${secondary} mt-2.5 w-full`} onClick={() => album.current?.click()}>사진 올리기</button>
         <input ref={camera} type="file" accept="image/*" capture="environment" className="hidden" onChange={pick} aria-label="카메라로 촬영" />
         <input ref={album} type="file" accept="image/*" className="hidden" onChange={pick} aria-label="사진 선택" />
-        <p className="mt-4 text-[14px] leading-relaxed text-faint">사진은 성분 분석을 위해 외부 AI 서비스(Google)로 전송됩니다. 멍체크는 원본 사진을 저장하지 않으며, 전송된 사진은 해당 서비스의 정책에 따라 서비스 개선에 쓰일 수 있습니다. 읽은 제품명과 성분은 반려견 정보 없이 제품 자료로 모읍니다.</p>
+        <p className="mt-4 text-[14px] leading-relaxed text-muted">사진은 하루 {DAILY_SCANS.guest}장, 로그인하면 {DAILY_SCANS.member}장까지 읽을 수 있습니다.</p>
+        <p className="mt-2 text-[14px] leading-relaxed text-faint">사진은 성분 분석을 위해 외부 AI 서비스(Google)로 전송됩니다. 멍체크는 원본 사진을 저장하지 않으며, 전송된 사진은 해당 서비스의 정책에 따라 서비스 개선에 쓰일 수 있습니다. 읽은 제품명과 성분은 반려견 정보 없이 제품 자료로 모읍니다.</p>
       </div>
 
       {adding ? (

@@ -41,7 +41,7 @@ Vercel에서 Production과 Preview 둘 다에 넣고, 바꾼 뒤에는 새로 �
 
 | 이름 | 용도 |
 | --- | --- |
-| `GEMINI_API_KEY` | 성분표 판독 |
+| `GEMINI_API_KEY` | 성분표 판독. 하루 판독 횟수를 셀 때 이용자 번호를 가리는 데도 쓰므로, 바꾸면 그날 횟수가 새로 시작됨 |
 | `GROQ_API_KEY`, `GROQ_MODEL` | 둘 다 넣을 때만 쓰는 예비 판독. `qwen/qwen3.8-27b`는 작은 한글에서 없는 원료를 지어내 끔. 다시 쓰면 스캔 화면의 전송 안내에 Groq을 적어야 함 |
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | 견종 목록, 스캔 기록, 선택 로그인 |
 | `GEMINI_MODEL`, `GEMINI_FALLBACK_MODELS` | 선택 사항. 판독 모델을 바꿀 때만 사용 |
