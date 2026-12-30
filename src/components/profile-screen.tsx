@@ -138,6 +138,8 @@ export function ProfileScreen({ breeds, profile, onChange, error, onScan, onReas
           </div>
         </div>
         <DiseaseQuestions key={`${breed?.id}-${age}`} profile={profile} onAnswer={answer} />
+        <p className="mt-4 text-[14px] leading-relaxed text-faint">입력한 정보는 지금 쓰는 브라우저에만 저장됩니다.</p>
+        <DiseaseSources breed={breed} age={age} />
       </section>
 
       {error && <ErrorNote>{error}</ErrorNote>}
@@ -147,8 +149,6 @@ export function ProfileScreen({ breeds, profile, onChange, error, onScan, onReas
         )}
         <button type="button" className={onReassess ? secondary : primary} onClick={onScan}>성분표 스캔 시작하기</button>
       </div>
-      <p className="mt-4 text-[14px] leading-relaxed text-faint">입력한 정보는 지금 쓰는 브라우저에만 저장됩니다.</p>
-      <DiseaseSources breed={breed} age={age} />
     </main>
   );
 }

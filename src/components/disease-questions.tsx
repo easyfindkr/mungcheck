@@ -71,7 +71,7 @@ export function DiseaseQuestions({ profile, onAnswer }: { profile: DogProfile; o
   );
 }
 
-/** 질환 질문의 안내와 출처. 질문과 떨어진 화면 맨 아래에 있어 무엇에 대한 말인지 함께 적는다. */
+/** 질환 질문의 안내와 출처. 질문 카드 밖에 있어 무엇에 대한 말인지 함께 적는다. */
 export function DiseaseSources({ breed, age }: Pick<DogProfile, 'breed' | 'age'>) {
   const [open, setOpen] = useState(false);
   const guide = diseaseGuide(breed?.id ?? null, age);
@@ -81,7 +81,7 @@ export function DiseaseSources({ breed, age }: Pick<DogProfile, 'breed' | 'age'>
     <div className="mt-2 text-[14px] leading-relaxed text-faint">
       <p>
         위에서 물은 것은 견종과 나이에 따라 살펴볼 질환이에요. 진단은 수의사에게 받으세요.{' '}
-        <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className={`-my-3 px-1 py-3 font-semibold underline underline-offset-4 ${focus}`}>출처</button>
+        <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className={`-my-3 rounded px-1 py-3 ${focus}`}>출처</button>
       </p>
       {open && (
         <p className="pb-2 pt-1.5">
