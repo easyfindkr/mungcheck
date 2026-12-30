@@ -8,10 +8,16 @@ import {
   RotateCcw,
   AlertTriangle,
   CheckCircle2,
+  HelpCircle,
   ShieldAlert,
   Sparkles,
   Search,
 } from 'lucide-react';
+import type { Status } from '@/lib/assessment-rules';
+import { formatNutrient, NUTRIENT_NAMES, type Label } from '@/lib/label';
+import { ALLERGENS, CONDITIONS, type AllergenId, type ConditionId, type PetProfile } from '@/lib/profile';
+import type { Assessment } from '@/lib/rule-engine';
+import { SAMPLES } from '@/lib/samples';
 
 // Supabase 클라이언트 연결
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
@@ -32,45 +38,41 @@ const FALLBACK_BREEDS: BreedInfo[] = [
   { id: 'poodle', name_ko: '푸들 (토이/미니어처)', name_en: 'Poodle', default_conditions: ['슬개골/관절', '눈/백내장', '귀/피부 알러지'] },
 ];
 
-const EXTRA_ALLERGIES = ['췌장염', '닭고기 알러지', '소고기 알러지', '글루텐', '달걀'];
-
-type AnalysisResult = {
-  product_name: string;
-  status: 'safe' | 'caution' | 'danger';
-  headline: string;
-  reasons: string[];
-  nutrients: {
-    protein: string;
-    fat: string;
-    sodium: string;
-    phosphorus: string;
-  };
-  flagged_ingredients: string[];
+const STATUS_META: Record<Status, { label: string; summary: string; color: string; bg: string; border: string; dot: string; icon: typeof CheckCircle2 }> = {
+  green: { label: '확인된 주의사항 없음', summary: '확인 가능한 성분과 등록된 관리 기준에서 주의사항이 발견되지 않았습니다.', color: 'text-[#2E6B4E]', bg: 'bg-[#EEF5F1]', border: 'border-[#CFE0D6]', dot: 'bg-[#43845A]', icon: CheckCircle2 },
+  amber: { label: '주의', summary: '건강 관리 목적이나 보호자 기피 성분에 해당합니다.', color: 'text-[#855A00]', bg: 'bg-[#FDF6E7]', border: 'border-[#EBD8B0]', dot: 'bg-[#D09F33]', icon: AlertTriangle },
+  red: { label: '급여 주의', summary: '유해 원료나 등록한 알레르기 원료가 발견되었습니다.', color: 'text-[#A63A2B]', bg: 'bg-[#FAEDEB]', border: 'border-[#E8C5BF]', dot: 'bg-[#C45248]', icon: ShieldAlert },
+  gray: { label: '확인 필요', summary: '표기되지 않았거나 확인이 더 필요한 정보가 있어 판단할 수 없습니다.', color: 'text-[#55585F]', bg: 'bg-[#F0F0F2]', border: 'border-[#D5D6DA]', dot: 'bg-[#8F929B]', icon: HelpCircle },
 };
 
-const SAMPLE_HIGH_FAT: AnalysisResult = {
-  product_name: '리치 치킨&치즈 져키 (샘플)',
-  status: 'danger',
-  headline: '지방과 나트륨 함량이 높아 노령견·췌장 관리에 주의가 필요합니다.',
-  reasons: [
-    '조지방 24%로 고지방 간식에 해당합니다.',
-    '나트륨 1.4%로 심장·신장 관리 기준 대비 높은 편입니다.',
-  ],
-  nutrients: { protein: '32%', fat: '24%', sodium: '1.4%', phosphorus: '0.9%' },
-  flagged_ingredients: ['닭고기 부산물', '정제소금', '인공향료'],
-};
+const entries = <K extends string>(options: Record<K, string>) => Object.entries(options) as [K, string][];
+const toggle = <T,>(items: T[], item: T) =>
+  items.includes(item) ? items.filter((i) => i !== item) : [...items, item];
 
-const SAMPLE_SAFE: AnalysisResult = {
-  product_name: '흰살생선 고구마 저지방 바이트 (샘플)',
-  status: 'safe',
-  headline: '지방과 나트륨이 낮아 부담이 적은 성분 구성입니다.',
-  reasons: [
-    '조지방 1.8%로 저지방 간식 기준에 부합합니다.',
-    '인공색소 및 고염분 원료가 확인되지 않았습니다.',
-  ],
-  nutrients: { protein: '9%', fat: '1.8%', sodium: '0.12%', phosphorus: '0.08%' },
-  flagged_ingredients: [],
-};
+async function postForResult<T>(url: string, init: RequestInit): Promise<T> {
+  const res = await fetch(url, { method: 'POST', ...init });
+  if (res.status === 413) {
+    throw new Error('사진 용량이 너무 큽니다. 더 가까이 찍거나 다른 사진으로 시도해 주세요.');
+  }
+  const data = await res.json().catch(() => null);
+  if (!res.ok || !data) throw new Error(data?.error || `서버 응답 오류가 발생했습니다. (${res.status})`);
+  return data;
+}
+
+function Chip({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={active}
+      onClick={onClick}
+      className={`rounded-full px-3.5 py-1.5 text-xs border transition ${
+        active ? 'bg-[#1E1E1E] text-white border-[#1E1E1E]' : 'bg-white text-[#1E1E1E] border-[#E6E2DC]'
+      }`}
+    >
+      {children}
+    </button>
+  );
+}
 
 // 모바일 고화질 사진을 Vercel 4.5MB 제한에 걸리지 않도록 자동 압축
 async function compressImage(file: File, maxSize = 1600, quality = 0.8): Promise<File> {
@@ -130,10 +132,14 @@ export default function MungCheckApp() {
   const [breedQuery, setBreedQuery] = useState('');
   const [breedId, setBreedId] = useState<string>('yorkshire_terrier');
   const [age, setAge] = useState<number>(12);
-  const [selectedAllergies, setSelectedAllergies] = useState<string[]>([]);
+  const [conditions, setConditions] = useState<ConditionId[]>([]);
+  const [allergies, setAllergies] = useState<AllergenId[]>([]);
+  const [avoidText, setAvoidText] = useState('');
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [result, setResult] = useState<AnalysisResult | null>(null);
+  const [label, setLabel] = useState<Label | null>(null);
+  // 프로필을 바꾸면 이전 판정을 지우고, 같은 성분표로 다시 판정한다.
+  const [assessment, setAssessment] = useState<Assessment | null>(null);
 
   const cameraInputRef = useRef<HTMLInputElement>(null);
   const albumInputRef = useRef<HTMLInputElement>(null);
@@ -168,80 +174,66 @@ export default function MungCheckApp() {
     filteredBreeds[0] ||
     breeds[0];
 
-  const activeConditions = [
+  const breedTips = [
     ...(currentBreed?.default_conditions || []),
     ...(age >= 11 ? ['심장/신장 노령 관리'] : []),
   ];
 
-  const toggleAllergy = (item: string) => {
-    setSelectedAllergies((prev) =>
-      prev.includes(item) ? prev.filter((a) => a !== item) : [...prev, item]
-    );
+  const profile: PetProfile = {
+    conditions,
+    allergies,
+    avoidIngredients: avoidText.split(',').map((v) => v.trim()).filter(Boolean),
   };
 
-  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
+  const run = async (work: () => Promise<{ label: Label; assessment: Assessment }>) => {
     setIsAnalyzing(true);
     setErrorMsg(null);
-
     try {
-      // 전송 전 이미지 자동 압축
-      const compressedFile = await compressImage(file);
-
-      const formData = new FormData();
-      formData.append('image', compressedFile);
-      formData.append('breed', currentBreed.name_ko);
-      formData.append('age', String(age));
-      formData.append('conditions', JSON.stringify(activeConditions));
-      formData.append('allergies', JSON.stringify(selectedAllergies));
-
-      const res = await fetch('/api/analyze', {
-        method: 'POST',
-        body: formData,
-      });
-
-      const contentType = res.headers.get('content-type') || '';
-      if (!contentType.includes('application/json')) {
-        const text = await res.text();
-        if (res.status === 413 || text.includes('Request Entity Too Large')) {
-          throw new Error('사진 용량이 너무 큽니다. 더 가까이 찍거나 다른 사진으로 시도해 주세요.');
-        }
-        throw new Error(`서버 응답 오류가 발생했습니다. (${res.status})`);
-      }
-
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || '분석에 실패했습니다.');
-      }
-
-      setResult(data);
+      const data = await work();
+      setLabel(data.label);
+      setAssessment(data.assessment);
       setStep('result');
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : '오류가 발생했습니다.');
     } finally {
       setIsAnalyzing(false);
-      if (cameraInputRef.current) cameraInputRef.current.value = '';
-      if (albumInputRef.current) albumInputRef.current.value = '';
     }
   };
 
-  const runSample = (sample: AnalysisResult) => {
-    setIsAnalyzing(true);
-    setErrorMsg(null);
-    setTimeout(() => {
-      setResult(sample);
-      setIsAnalyzing(false);
-      setStep('result');
-    }, 800);
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const input = e.target;
+    const file = input.files?.[0];
+    if (!file) return;
+
+    await run(async () => {
+      const formData = new FormData();
+      formData.append('image', await compressImage(file));
+      formData.append('profile', JSON.stringify(profile));
+      return postForResult('/api/analyze', { body: formData });
+    });
+    input.value = '';
   };
 
-  const statusMeta = {
-    safe: { label: '안심', color: 'text-[#2E6B4E]', bg: 'bg-[#EEF5F1]', border: 'border-[#CFE0D6]', icon: CheckCircle2 },
-    caution: { label: '주의', color: 'text-[#9A6700]', bg: 'bg-[#FDF6E7]', border: 'border-[#EBD8B0]', icon: AlertTriangle },
-    danger: { label: '급여 주의', color: 'text-[#A63A2B]', bg: 'bg-[#FAEDEB]', border: 'border-[#E8C5BF]', icon: ShieldAlert },
+  // AI를 호출하지 않고 이미 읽은 성분표를 판정한다.
+  const assessLabel = (target: Label) =>
+    run(async () => {
+      const next = await postForResult<Assessment>('/api/assess', {
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ label: target, profile }),
+      });
+      return { label: target, assessment: next };
+    });
+
+  const openResult = () => {
+    if (assessment) setStep('result');
+    else if (label) assessLabel(label);
   };
+
+  const profileSummary = [
+    ...conditions.map((id) => CONDITIONS[id]),
+    ...allergies.map((id) => `${ALLERGENS[id]} 알레르기`),
+    ...profile.avoidIngredients.map((v) => `${v} 기피`),
+  ];
 
   return (
     <div className="min-h-screen bg-[#F9F8F6] text-[#1E1E1E] font-sans">
@@ -259,7 +251,7 @@ export default function MungCheckApp() {
           <nav className="flex items-center gap-4 text-sm text-[#8A857E]">
             <button onClick={() => setStep('profile')} className={step === 'profile' ? 'text-[#1E1E1E] font-semibold underline underline-offset-4' : ''}>프로필</button>
             <button onClick={() => setStep('scan')} className={step === 'scan' ? 'text-[#1E1E1E] font-semibold underline underline-offset-4' : ''}>스캔</button>
-            <button onClick={() => result && setStep('result')} className={step === 'result' ? 'text-[#1E1E1E] font-semibold underline underline-offset-4' : 'opacity-50'}>결과</button>
+            <button onClick={openResult} disabled={!label || isAnalyzing} className={step === 'result' ? 'text-[#1E1E1E] font-semibold underline underline-offset-4' : 'opacity-50'}>결과</button>
           </nav>
         </header>
 
@@ -339,46 +331,70 @@ export default function MungCheckApp() {
             </div>
 
             <div className="border-t border-[#E6E2DC] pt-6">
-              <h2 className="text-base font-semibold">살펴볼 취약점</h2>
+              <h2 className="text-base font-semibold">견종과 나이 참고 정보</h2>
               <p className="text-xs text-[#6E6A63] mt-1">
-                {currentBreed?.name_ko} 기본 항목입니다.{age >= 11 ? ' 11세 이상이라 심장/신장 관리도 넣었습니다.' : ''}
+                {currentBreed?.name_ko} 보호자가 흔히 살피는 항목입니다. 진단이 아니므로 판정에는 쓰지 않습니다.
               </p>
               <div className="flex flex-wrap gap-2 mt-3">
-                {activeConditions.map((cond) => (
-                  <span key={cond} className="inline-flex items-center gap-1.5 rounded-full bg-[#1E1E1E] text-white px-3.5 py-1.5 text-xs font-medium">
-                    ✓ {cond} <span className="text-[10px] text-[#B8B4AC]">자동</span>
+                {breedTips.map((cond) => (
+                  <span key={cond} className="inline-flex items-center gap-1.5 rounded-full bg-[#EFECE6] text-[#4A4640] px-3.5 py-1.5 text-xs font-medium">
+                    {cond}
                   </span>
                 ))}
               </div>
             </div>
 
             <div className="border-t border-[#E6E2DC] pt-6">
-              <h2 className="text-base font-semibold">알러지와 질환</h2>
-              <p className="text-xs text-[#6E6A63] mt-1">해당하는 것을 모두 눌러 주세요.</p>
+              <h2 className="text-base font-semibold">진단받은 질환</h2>
+              <p className="text-xs text-[#6E6A63] mt-1">수의사에게 진단받은 것만 눌러 주세요.</p>
               <div className="flex flex-wrap gap-2 mt-3">
-                {EXTRA_ALLERGIES.map((item) => {
-                  const active = selectedAllergies.includes(item);
-                  return (
-                    <button
-                      key={item}
-                      onClick={() => toggleAllergy(item)}
-                      className={`rounded-full px-3.5 py-1.5 text-xs border transition ${
-                        active ? 'bg-[#1E1E1E] text-white border-[#1E1E1E]' : 'bg-white text-[#1E1E1E] border-[#E6E2DC]'
-                      }`}
-                    >
-                      {item}
-                    </button>
-                  );
-                })}
+                {entries(CONDITIONS).map(([id, name]) => (
+                  <Chip key={id} active={conditions.includes(id)} onClick={() => { setConditions(toggle(conditions, id)); setAssessment(null); }}>
+                    {name}
+                  </Chip>
+                ))}
               </div>
             </div>
 
-            <button
-              onClick={() => setStep('scan')}
-              className="mt-auto w-full rounded-xl bg-[#1E1E1E] text-white py-4 text-sm font-semibold hover:opacity-90 transition"
-            >
-              성분표 스캔 시작하기
-            </button>
+            <div className="border-t border-[#E6E2DC] pt-6">
+              <h2 className="text-base font-semibold">알레르기</h2>
+              <div className="flex flex-wrap gap-2 mt-3">
+                {entries(ALLERGENS).map(([id, name]) => (
+                  <Chip key={id} active={allergies.includes(id)} onClick={() => { setAllergies(toggle(allergies, id)); setAssessment(null); }}>
+                    {name}
+                  </Chip>
+                ))}
+              </div>
+              <label htmlFor="avoid" className="block text-sm font-semibold mt-5">피하고 싶은 원료</label>
+              <input
+                id="avoid"
+                type="text"
+                value={avoidText}
+                onChange={(e) => { setAvoidText(e.target.value); setAssessment(null); }}
+                placeholder="예: 글리세린, 연어"
+                className="mt-2 w-full rounded-xl border border-[#E6E2DC] bg-white px-3 py-2.5 text-sm focus:outline-none focus:border-[#1E1E1E]"
+              />
+              <p className="text-xs text-[#6E6A63] mt-1.5">여러 개는 쉼표로 나눠 적어 주세요.</p>
+            </div>
+
+            {errorMsg && <p role="alert" className="text-xs text-[#A63A2B]">{errorMsg}</p>}
+            <div className="mt-auto flex flex-col gap-2">
+              {label && (
+                <button
+                  onClick={openResult}
+                  disabled={isAnalyzing}
+                  className="w-full rounded-xl border border-[#1E1E1E] bg-white py-4 text-sm font-semibold"
+                >
+                  방금 읽은 성분표로 결과 보기
+                </button>
+              )}
+              <button
+                onClick={() => setStep('scan')}
+                className="w-full rounded-xl bg-[#1E1E1E] text-white py-4 text-sm font-semibold hover:opacity-90 transition"
+              >
+                성분표 스캔 시작하기
+              </button>
+            </div>
           </main>
         )}
 
@@ -412,8 +428,8 @@ export default function MungCheckApp() {
               {isAnalyzing ? (
                 <div className="py-12 flex flex-col items-center gap-3 text-center">
                   <Sparkles className="w-8 h-8 animate-pulse text-[#1E1E1E]" />
-                  <p className="text-sm font-medium">AI가 성분표를 판독하고 있습니다...</p>
-                  <p className="text-xs text-[#8A857E]">잠시만 기다려 주세요 (약 2~4초)</p>
+                  <p className="text-sm font-medium">성분표를 읽고 있습니다</p>
+                  <p className="text-xs text-[#8A857E]">잠시만 기다려 주세요</p>
                 </div>
               ) : (
                 <>
@@ -442,43 +458,37 @@ export default function MungCheckApp() {
             </div>
 
             <div className="pt-2">
-              <h2 className="text-sm font-semibold mb-2">샘플 성분표로 바로 테스트하기</h2>
+              <h2 className="text-sm font-semibold mb-2">가상 제품으로 바로 테스트하기</h2>
               <div className="flex flex-col gap-2">
-                <button
-                  onClick={() => runSample(SAMPLE_HIGH_FAT)}
-                  className="flex items-center justify-between rounded-xl border border-[#E6E2DC] bg-white px-4 py-3.5 text-left"
-                >
-                  <div>
-                    <p className="text-sm font-semibold">고지방·고나트륨 간식</p>
-                    <p className="text-xs text-[#8A857E]">지방 24% · 나트륨 1.4%</p>
-                  </div>
-                  <span className="text-sm">→</span>
-                </button>
-                <button
-                  onClick={() => runSample(SAMPLE_SAFE)}
-                  className="flex items-center justify-between rounded-xl border border-[#E6E2DC] bg-white px-4 py-3.5 text-left"
-                >
-                  <div>
-                    <p className="text-sm font-semibold">안전한 저지방 간식</p>
-                    <p className="text-xs text-[#8A857E]">지방 1.8% · 나트륨 0.12%</p>
-                  </div>
-                  <span className="text-sm">→</span>
-                </button>
+                {SAMPLES.map((sample) => (
+                  <button
+                    key={sample.title}
+                    onClick={() => assessLabel(sample.label)}
+                    disabled={isAnalyzing}
+                    className="flex items-center justify-between rounded-xl border border-[#E6E2DC] bg-white px-4 py-3.5 text-left"
+                  >
+                    <div>
+                      <p className="text-sm font-semibold">{sample.title}</p>
+                      <p className="text-xs text-[#8A857E]">{sample.description}</p>
+                    </div>
+                    <span className="text-sm">→</span>
+                  </button>
+                ))}
               </div>
             </div>
           </main>
         )}
 
         {/* 3단계: 결과 */}
-        {step === 'result' && result && (() => {
-          const meta = statusMeta[result.status] || statusMeta.caution;
+        {step === 'result' && label && assessment && (() => {
+          const meta = STATUS_META[assessment.status];
           const Icon = meta.icon;
           return (
             <main className="flex-1 pt-6 flex flex-col gap-6">
               <div className="flex items-center justify-between border-b border-[#E6E2DC] pb-4">
                 <div>
                   <p className="text-sm font-semibold">{currentBreed?.name_ko} · {age}세</p>
-                  <p className="text-xs text-[#8A857E] truncate max-w-[260px]">{activeConditions.join(', ')}</p>
+                  <p className="text-xs text-[#8A857E] truncate max-w-[260px]">{profileSummary.join(', ') || '등록한 개인별 조건 없음'}</p>
                 </div>
                 <button onClick={() => setStep('profile')} className="text-xs underline text-[#6E6A63]">수정</button>
               </div>
@@ -488,37 +498,47 @@ export default function MungCheckApp() {
                   <Icon className={`w-6 h-6 ${meta.color}`} />
                   <span className={`text-2xl font-bold ${meta.color}`}>{meta.label}</span>
                 </div>
-                <p className="text-base font-semibold">{result.product_name}</p>
-                <p className="text-sm text-[#4A4640] mt-1">{result.headline}</p>
-                <ul className="mt-4 space-y-2">
-                  {result.reasons.map((r, idx) => (
-                    <li key={idx} className="text-xs leading-relaxed text-[#3A3631]">• {r}</li>
-                  ))}
-                </ul>
+                <p className="text-base font-semibold">{label.productName ?? '미확인 제품'}</p>
+                <p className="text-sm text-[#4A4640] mt-1">{meta.summary}</p>
+                {assessment.findings.length > 0 && (
+                  <ul className="mt-5 space-y-4">
+                    {assessment.findings.map((f) => (
+                      <li key={f.ruleId + f.title} className="flex gap-2.5">
+                        <span aria-hidden="true" className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${STATUS_META[f.status].dot}`} />
+                        <div>
+                          <p className="text-sm font-semibold">
+                            <span className={STATUS_META[f.status].color}>{STATUS_META[f.status].label}</span> · {f.title}
+                          </p>
+                          <p className="mt-0.5 text-xs leading-relaxed text-[#3A3631]">{f.detail}</p>
+                          {f.ingredients.length > 0 && (
+                            <p className="mt-0.5 text-xs text-[#6E6A63]">원재료 표기: {f.ingredients.join(', ')}</p>
+                          )}
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </div>
 
               <div>
-                <h2 className="text-sm font-semibold mb-2">추출된 성분</h2>
-                <div className="rounded-xl border border-[#E6E2DC] bg-white divide-y divide-[#F0ECE6] text-xs">
-                  <div className="flex justify-between px-4 py-3"><span className="text-[#6E6A63]">조단백</span><span className="font-medium">{result.nutrients.protein}</span></div>
-                  <div className="flex justify-between px-4 py-3"><span className="text-[#6E6A63]">조지방</span><span className="font-medium">{result.nutrients.fat}</span></div>
-                  <div className="flex justify-between px-4 py-3"><span className="text-[#6E6A63]">나트륨</span><span className="font-medium">{result.nutrients.sodium}</span></div>
-                  <div className="flex justify-between px-4 py-3"><span className="text-[#6E6A63]">인</span><span className="font-medium">{result.nutrients.phosphorus}</span></div>
-                </div>
+                <h2 className="text-sm font-semibold mb-2">읽은 성분</h2>
+                <dl className="rounded-xl border border-[#E6E2DC] bg-white divide-y divide-[#F0ECE6] text-xs">
+                  {label.nutrients.map((n) => (
+                    <div key={n.id} className="flex justify-between px-4 py-3">
+                      <dt className="text-[#6E6A63]">{NUTRIENT_NAMES[n.id]}</dt>
+                      <dd className={n.state === 'declared' ? 'font-medium' : 'text-[#6E6A63]'}>{formatNutrient(n)}</dd>
+                    </div>
+                  ))}
+                </dl>
               </div>
 
-              {result.flagged_ingredients.length > 0 && (
-                <div>
-                  <h2 className="text-sm font-semibold mb-2">주의 원재료</h2>
-                  <div className="flex flex-wrap gap-2">
-                    {result.flagged_ingredients.map((ing, i) => (
-                      <span key={i} className="rounded-full bg-[#FAEDEB] border border-[#E8C5BF] text-[#A63A2B] px-3 py-1 text-xs">
-                        {ing}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              )}
+              <div>
+                <h2 className="text-sm font-semibold mb-2">읽은 원재료</h2>
+                <p className="text-xs leading-relaxed text-[#3A3631]">
+                  {label.ingredients.join(', ') || '읽은 원재료가 없습니다.'}
+                </p>
+                <p className="mt-2 text-xs text-[#6E6A63]">포장에 적힌 내용과 같은지 확인해 주세요.</p>
+              </div>
 
               <button
                 onClick={() => setStep('scan')}
@@ -528,7 +548,7 @@ export default function MungCheckApp() {
               </button>
 
               <p className="text-[11px] text-[#8A857E] leading-relaxed">
-                표시된 성분표 기반의 일반 정보이며 수의학적 진단이나 처방을 대체하지 않습니다.
+                성분표에 표시된 정보와 입력하신 관리 조건을 바탕으로 확인합니다. 급여 가능 여부나 수의학적 진단·처방을 보장하지 않습니다. 판독 기준은 아직 수의학 검수를 받지 않았습니다.
               </p>
             </main>
           );
