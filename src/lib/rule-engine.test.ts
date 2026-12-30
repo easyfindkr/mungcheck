@@ -6,7 +6,7 @@ import { parseProfile, type PetProfile } from './profile.ts';
 import { assess } from './rule-engine.ts';
 import { SAMPLES } from './samples.ts';
 
-const profile = (p: Partial<PetProfile> = {}): PetProfile => ({ conditions: [], allergies: [], suspectedAllergies: [], avoidIngredients: [], ...p });
+const profile = (p: Partial<PetProfile> = {}): PetProfile => ({ conditions: [], otherConditions: [], allergies: [], suspectedAllergies: [], avoidIngredients: [], ...p });
 
 function label(ingredients: string[], extra: Record<string, unknown> = {}): Label {
   const parsed = parseLabel({
@@ -175,4 +175,17 @@ test('의심되는 알레르기 원료는 주의, 확인된 알레르기 원료�
 
 test('너무 길어 잘린 원재료가 있으면 끝까지 확인한 것으로 보지 않는다', () => {
   assert.equal(assess(label([`${'고구마 '.repeat(40)}자일리톨`]), profile()).status, 'gray');
+});
+
+test('판정 기준이 없는 질환은 주의사항 없음이 될 수 없고, 다른 경고를 가리지 않는다', () => {
+  const plain = label(['고구마']);
+  assert.equal(assess(plain, profile()).status, 'green');
+  for (const p of [profile({ conditions: ['diabetes'] }), profile({ otherConditions: ['뇌전증'] })]) {
+    const result = assess(plain, p);
+    assert.equal(result.status, 'gray');
+    assert.match(result.findings[0].title, /판정 기준이 없는 질환: (당뇨|뇌전증)/);
+    assert.equal(assess(label(['자일리톨']), p).status, 'red');
+  }
+  assert.ok(!assess(plain, profile({ conditions: ['kidney', 'heart', 'pancreatitis'] })).findings.some((f) => f.ruleId === 'condition-without-rule'));
+  assert.deepEqual(parseProfile({ conditions: [] })?.otherConditions, []);
 });

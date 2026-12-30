@@ -7,7 +7,7 @@ import { assess } from './rule-engine.ts';
 import { SAMPLES } from './samples.ts';
 
 const jerky = parseLabel(SAMPLES[0].label)!;
-const none = { conditions: [], allergies: [], suspectedAllergies: [], avoidIngredients: [] };
+const none = { conditions: [], otherConditions: [], allergies: [], suspectedAllergies: [], avoidIngredients: [] };
 
 function edit(label: Label, change: Partial<Omit<LabelDraft, 'nutrients'>> & { nutrients?: Partial<LabelDraft['nutrients']> }) {
   const draft = toDraft(label);

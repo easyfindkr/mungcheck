@@ -34,12 +34,13 @@ function pack({ label, profile, status }: SharedResult): unknown[] {
     profile.allergies,
     profile.suspectedAllergies,
     profile.avoidIngredients,
+    profile.otherConditions,
   ];
 }
 
 function unpack(raw: unknown): SharedResult | null {
   if (!Array.isArray(raw) || raw[0] !== VERSION) return null;
-  const [, status, productName, ingredientsVisibility, analysisVisibility, ingredients, nutrients, conditions, allergies, suspectedAllergies, avoidIngredients] = raw;
+  const [, status, productName, ingredientsVisibility, analysisVisibility, ingredients, nutrients, conditions, allergies, suspectedAllergies, avoidIngredients, otherConditions] = raw;
   if (!Array.isArray(nutrients)) return null;
   const label = parseLabel({
     productName,
@@ -51,7 +52,7 @@ function unpack(raw: unknown): SharedResult | null {
       return { ...nutrient, evidence: evidence ?? (nutrient.state === 'declared' ? formatNutrient(nutrient) : null) };
     }),
   });
-  const profile = parseProfile({ conditions, allergies, suspectedAllergies, avoidIngredients });
+  const profile = parseProfile({ conditions, otherConditions, allergies, suspectedAllergies, avoidIngredients });
   return label && profile && STATUSES[status] ? { label, profile, status: STATUSES[status] } : null;
 }
 

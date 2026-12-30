@@ -1,6 +1,6 @@
 import { formatNutrient, NUTRIENT_NAMES, type Label } from './label.ts';
 import { compareToLimit } from './nutrient-conversion.ts';
-import { ALLERGENS, type PetProfile } from './profile.ts';
+import { ALLERGENS, CONDITIONS, type PetProfile } from './profile.ts';
 import {
   INGREDIENTS,
   RULE_VERSION,
@@ -141,11 +141,26 @@ function checkVisibility(label: Label, profile: PetProfile): Finding[] {
   }];
 }
 
+/** 판정 기준이 없는 질환이 있으면 주의사항 없음으로 보이지 않게 한다. */
+function checkUncoveredConditions(profile: PetProfile, rules: Rule[]): Finding[] {
+  const covered = (id: string) => rules.some(({ target }) => target.kind === 'condition' && target.id === id);
+  const names = [...profile.conditions.filter((id) => !covered(id)).map((id) => CONDITIONS[id]), ...profile.otherConditions];
+  if (names.length === 0) return [];
+  return [{
+    ruleId: 'condition-without-rule',
+    status: 'gray',
+    title: `아직 판정 기준이 없는 질환: ${names.join(', ')}`,
+    detail: '이 질환에 맞는 제품인지 판단할 수 없습니다. 성분표를 보여 주고 수의사에게 확인하세요.',
+    ingredients: [],
+  }];
+}
+
 export function assess(label: Label, profile: PetProfile, rules: Rule[] = RULES): Assessment {
   const findings = [
     ...rules.filter((rule) => applies(rule, profile)).flatMap((rule) => evaluate(forSuspected(rule, profile), label) ?? []),
     ...checkAvoided(label, profile),
     ...checkVisibility(label, profile),
+    ...checkUncoveredConditions(profile, rules),
   ].sort((a, b) => rank(a) - rank(b));
 
   return { status: findings[0]?.status ?? 'green', findings, ruleVersion: RULE_VERSION };

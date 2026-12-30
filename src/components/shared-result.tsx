@@ -68,7 +68,7 @@ export function SharedResultPage() {
       )}
       {current?.kind === 'ready' && (
         <ResultScreen
-          profile={{ ...EMPTY_PROFILE, ...current.shared.profile, avoidText: current.shared.profile.avoidIngredients.join(', ') }}
+          profile={{ ...EMPTY_PROFILE, ...current.shared.profile, avoidText: current.shared.profile.avoidIngredients.join(', '), otherConditionText: current.shared.profile.otherConditions.join(', ') }}
           label={current.shared.label}
           source="shared"
           assessment={current.assessment}

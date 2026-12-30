@@ -7,7 +7,10 @@ export type DogProfile = {
   breed: { id: string; name: string } | null;
   age: number | null;
   avoidText: string;
-} & Omit<PetProfile, 'avoidIngredients'>;
+  otherConditionText: string;
+  /** 흔히 살피는 항목 중 보호자가 직접 켜거나 끈 것. 판정에 쓰지 않는다. */
+  watch: Record<string, boolean>;
+} & Omit<PetProfile, 'avoidIngredients' | 'otherConditions'>;
 
 export const MAX_AGE = 20;
 export const EMPTY_PROFILE: DogProfile = {
@@ -17,14 +20,28 @@ export const EMPTY_PROFILE: DogProfile = {
   allergies: [],
   suspectedAllergies: [],
   avoidText: '',
+  otherConditionText: '',
+  watch: {},
 };
 
-export function toPetProfile({ conditions, allergies, suspectedAllergies, avoidText }: DogProfile): PetProfile {
+const splitText = (text: string) => text.split(',').map((v) => v.trim()).filter(Boolean);
+
+const SENIOR_AGE = 11;
+const COMMON_WATCH = ['슬개골/관절', '기관지 협착', '간/대사', '심장/신장 노령 관리', '피부 민감', '소화기 민감', '체중 관리'];
+
+/** 견종과 나이에 따라 미리 켜 두고, 보호자가 바꾼 것을 덮어쓴다. */
+export function watchItems(profile: DogProfile, breedDefaults: string[]): { name: string; on: boolean }[] {
+  const auto = [...breedDefaults, ...(profile.age !== null && profile.age >= SENIOR_AGE ? ['심장/신장 노령 관리'] : [])];
+  return [...new Set([...auto, ...COMMON_WATCH])].map((name) => ({ name, on: profile.watch[name] ?? auto.includes(name) }));
+}
+
+export function toPetProfile({ conditions, otherConditionText, allergies, suspectedAllergies, avoidText }: DogProfile): PetProfile {
   return {
     conditions,
+    otherConditions: splitText(otherConditionText),
     allergies,
     suspectedAllergies,
-    avoidIngredients: avoidText.split(',').map((v) => v.trim()).filter(Boolean),
+    avoidIngredients: splitText(avoidText),
   };
 }
 
@@ -32,6 +49,7 @@ export function toPetProfile({ conditions, allergies, suspectedAllergies, avoidT
 export function summarizeProfile(profile: DogProfile): string {
   return [
     ...profile.conditions.map((id) => CONDITIONS[id]),
+    ...toPetProfile(profile).otherConditions,
     ...profile.allergies.map((id) => `${ALLERGENS[id]} 알레르기`),
     ...profile.suspectedAllergies.map((id) => `${ALLERGENS[id]} 알레르기 의심`),
     ...toPetProfile(profile).avoidIngredients.map((v) => `${v} 피함`),
@@ -44,11 +62,13 @@ export function parseSaved(json: string | null): DogProfile {
     const raw = JSON.parse(json ?? 'null');
     const pet = parseProfile(raw);
     if (!pet) return EMPTY_PROFILE;
-    const { breed, age, avoidText } = raw;
+    const { breed, age, avoidText, otherConditionText, watch } = raw;
     return {
       breed: typeof breed?.id === 'string' && typeof breed?.name === 'string' ? { id: breed.id, name: breed.name } : null,
       age: Number.isInteger(age) && age >= 1 && age <= MAX_AGE ? age : null,
       avoidText: typeof avoidText === 'string' ? avoidText : '',
+      otherConditionText: typeof otherConditionText === 'string' ? otherConditionText : '',
+      watch: Object.fromEntries(Object.entries(watch ?? {}).filter((e): e is [string, boolean] => typeof e[1] === 'boolean')),
       conditions: pet.conditions,
       allergies: pet.allergies,
       suspectedAllergies: pet.suspectedAllergies,

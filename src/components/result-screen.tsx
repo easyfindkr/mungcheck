@@ -116,6 +116,8 @@ type Props = {
 } & (
   | {
       sharedStatus?: undefined;
+      /** 흔히 살피는 항목. 메모로만 보여 준다. */
+      watch: string[];
       busy: boolean;
       error: string | null;
       onEditProfile: () => void;
@@ -139,6 +141,7 @@ export function ResultScreen(props: Props) {
         <div>
           <p className="text-[17px] font-bold">{own ? dog : '공유받은 결과'}</p>
           <p className="mt-1 text-[15px] leading-relaxed text-muted">{own ? '' : '판정 조건: '}{summarizeProfile(profile) || '등록한 질환이나 알레르기 없음'}</p>
+          {own && own.watch.length > 0 && <p className="mt-1 text-[14px] leading-relaxed text-faint">살피는 항목(판정에 쓰지 않음): {own.watch.join(', ')}</p>}
           {!own && <p className="mt-1 text-[14px] leading-relaxed text-faint">이 조건의 반려견에게 맞춘 결과입니다. 다른 반려견에게는 결과가 다를 수 있습니다.</p>}
         </div>
         {own && <button type="button" className={`${textButton} -mt-2.5`} onClick={own.onEditProfile}>수정</button>}

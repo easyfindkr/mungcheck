@@ -10,7 +10,7 @@ import { FALLBACK_BREEDS, loadBreeds, type Breed } from '@/lib/breeds';
 import { historyStore } from '@/lib/history-store';
 import { parseLabel, type Label } from '@/lib/label';
 import type { Assessment } from '@/lib/rule-engine';
-import { profileStore, toPetProfile, type DogProfile } from '@/lib/saved-profile';
+import { profileStore, toPetProfile, watchItems, type DogProfile } from '@/lib/saved-profile';
 import { compressImage, postForResult, RetryableError } from '@/lib/scan-client';
 
 /** id는 기록에 남기는 스캔에만 있다. 샘플은 저장하지 않는다. */
@@ -36,6 +36,8 @@ export default function MungCheckApp() {
     void historyStore.sync();
     return () => job.current?.abort();
   }, []);
+
+  const watch = watchItems(profile, breeds.find((b) => b.id === profile.breed?.id)?.default_conditions ?? []);
 
   const show = (next: Screen) => {
     setScreen(next);
@@ -129,6 +131,7 @@ export default function MungCheckApp() {
         <ProfileScreen
           breeds={breeds}
           profile={profile}
+          watch={watch}
           onChange={changeProfile}
           error={error}
           onScan={() => go('scan')}
@@ -152,6 +155,7 @@ export default function MungCheckApp() {
           profile={profile}
           label={reading.label}
           source={reading.source}
+          watch={watch.filter((item) => item.on).map((item) => item.name)}
           assessment={assessment}
           busy={busy}
           error={error}

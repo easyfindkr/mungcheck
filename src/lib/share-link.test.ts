@@ -5,7 +5,7 @@ import { assess } from './rule-engine.ts';
 import { SAMPLES } from './samples.ts';
 import { decodeShare, encodeShare, type SharedResult } from './share-link.ts';
 
-const profile = { conditions: ['kidney' as const, 'pancreatitis' as const], allergies: ['chicken' as const], suspectedAllergies: ['egg' as const], avoidIngredients: ['글리세린'] };
+const profile = { conditions: ['kidney' as const, 'pancreatitis' as const, 'diabetes' as const], otherConditions: ['뇌전증'], allergies: ['chicken' as const], suspectedAllergies: ['egg' as const], avoidIngredients: ['글리세린'] };
 const share = (raw: unknown): SharedResult => {
   const label = parseLabel(raw)!;
   return { label, profile, status: assess(label, profile).status };
