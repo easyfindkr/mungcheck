@@ -77,7 +77,7 @@ const AKC = 'https://www.akc.org/expert-advice/health/dont-feed-your-dog-these-f
 
 const TOXIC_DETAIL = '반려견에게 위험할 수 있는 원료입니다. 이미 먹었다면 바로 동물병원에 문의하세요.';
 const UNREVIEWED_TOXIC_DETAIL =
-  '반려견에게 해로울 수 있다고 알려진 원료입니다. 먹이기 전에 수의사에게 확인하세요. 이미 먹었다면 동물병원에 문의하세요.';
+  '반려견에게 해로울 수 있다고 알려진 원료입니다. 이미 먹었다면 동물병원에 문의하세요.';
 const ALLERGY_DETAIL = '등록한 알레르기 원료가 원재료명에 있습니다.';
 
 const allergyRule = (id: AllergenId): Rule => ({

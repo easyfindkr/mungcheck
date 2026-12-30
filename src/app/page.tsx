@@ -11,6 +11,7 @@ import {
   HelpCircle,
   ShieldAlert,
   Sparkles,
+  Stethoscope,
   Search,
 } from 'lucide-react';
 import type { Status } from '@/lib/assessment-rules';
@@ -43,6 +44,12 @@ const STATUS_META: Record<Status, { label: string; summary: string; color: strin
   amber: { label: '주의', summary: '건강 관리 목적이나 보호자 기피 성분에 해당합니다.', color: 'text-[#855A00]', bg: 'bg-[#FDF6E7]', border: 'border-[#EBD8B0]', dot: 'bg-[#D09F33]', icon: AlertTriangle },
   red: { label: '급여 주의', summary: '유해 원료나 등록한 알레르기 원료가 발견되었습니다.', color: 'text-[#A63A2B]', bg: 'bg-[#FAEDEB]', border: 'border-[#E8C5BF]', dot: 'bg-[#C45248]', icon: ShieldAlert },
   gray: { label: '확인 필요', summary: '표기되지 않았거나 확인이 더 필요한 정보가 있어 판단할 수 없습니다.', color: 'text-[#55585F]', bg: 'bg-[#F0F0F2]', border: 'border-[#D5D6DA]', dot: 'bg-[#8F929B]', icon: HelpCircle },
+};
+
+// 수의사와 협의한 뒤 다음 버전에서 문구를 바꾼다.
+const VET_NOTICE = {
+  title: '먹이기 전에 수의사에게 확인하세요',
+  body: '이 결과는 성분표에 표시된 정보를 정리한 참고 자료이며 진단이나 처방이 아닙니다. 질환이나 알레르기가 있거나 약을 먹고 있다면 꼭 수의사와 상의해 주세요.',
 };
 
 const entries = <K extends string>(options: Record<K, string>) => Object.entries(options) as [K, string][];
@@ -520,6 +527,14 @@ export default function MungCheckApp() {
                 )}
               </div>
 
+              <section aria-labelledby="vet-notice" className="flex gap-3 rounded-2xl border border-[#1E1E1E] bg-white p-4">
+                <Stethoscope aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0" />
+                <div>
+                  <h2 id="vet-notice" className="text-sm font-semibold">{VET_NOTICE.title}</h2>
+                  <p className="mt-1 text-xs leading-relaxed text-[#3A3631]">{VET_NOTICE.body}</p>
+                </div>
+              </section>
+
               <div>
                 <h2 className="text-sm font-semibold mb-2">읽은 성분</h2>
                 <dl className="rounded-xl border border-[#E6E2DC] bg-white divide-y divide-[#F0ECE6] text-xs">
@@ -548,7 +563,7 @@ export default function MungCheckApp() {
               </button>
 
               <p className="text-[11px] text-[#8A857E] leading-relaxed">
-                성분표에 표시된 정보와 입력하신 관리 조건을 바탕으로 확인합니다. 급여 가능 여부나 수의학적 진단·처방을 보장하지 않습니다. 판독 기준은 아직 수의학 검수를 받지 않았습니다.
+                판독 기준은 아직 수의학 검수를 받지 않았습니다.
               </p>
             </main>
           );
