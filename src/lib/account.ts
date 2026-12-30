@@ -1,6 +1,6 @@
 import type { User } from '@supabase/supabase-js';
 import { historyStore } from './history-store.ts';
-import { readLoginReturn } from './login.ts';
+import { readLoginReturn, showsLogin } from './login.ts';
 import { supabase, supabaseAs } from './supabase-client.ts';
 
 // 선택 로그인. 로그인하지 않아도 모든 기능을 쓸 수 있고, 로그인하면 기록을 계정에 이어서 보관한다.
@@ -78,7 +78,7 @@ export const accountStore = {
   async isGoogleReady(): Promise<boolean> {
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
     const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-    if (!url || !key) return false;
+    if (!url || !key || !showsLogin(window.location.hostname)) return false;
     try {
       const res = await fetch(`${url}/auth/v1/settings`, { headers: { apikey: key } });
       return res.ok && (await res.json())?.external?.google === true;

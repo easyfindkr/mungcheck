@@ -2,15 +2,14 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { Brand, focus } from '@/components/ui';
+import { LOGIN_OPEN } from '@/lib/login';
 
 export const metadata: Metadata = {
   title: '개인정보 처리방침 | 멍체크',
   description: '멍체크가 다루는 정보와 보관 기간, 지우는 방법을 알려 드립니다.',
 };
 
-// 공개하기 전에 운영자 이름과 문의 이메일, 시행일을 채운다. 비어 있으면 화면에 초안이라고 표시한다.
-type Operator = { name: string; email: string; effectiveDate: string };
-const OPERATOR = null as Operator | null;
+const OPERATOR = { name: '연홍석', email: 'easyfind.kr@gmail.com', effectiveDate: '2026년 12월 30일' };
 
 const link = `font-semibold underline underline-offset-4 ${focus}`;
 
@@ -42,10 +41,9 @@ export default function PrivacyPage() {
       <header className="flex min-h-11 items-center pb-10 pt-6"><Brand /></header>
       <main className="pb-14 text-[15px] leading-relaxed text-body">
         <h1 className="text-[28px] font-bold leading-tight tracking-[-0.02em] text-ink">개인정보 처리방침</h1>
-        {!OPERATOR && (
-          <p className="mt-5 rounded-lg bg-warn-soft px-4 py-3 text-warn-text">초안입니다. 공개하기 전에 운영자와 문의처, 시행일을 적습니다.</p>
-        )}
         <p className="mt-5">멍체크는 로그인하지 않아도 쓸 수 있고, 서비스에 필요한 정보만 다룹니다.</p>
+
+        {!LOGIN_OPEN && <p className="mt-3">로그인 기능은 준비 중입니다. 열기 전에는 이 사이트에서 로그인 정보를 받지 않으며, 아래의 로그인과 계정 삭제 내용은 기능을 연 뒤에 적용됩니다.</p>}
 
         <Section title="1. 다루는 정보와 쓰는 곳">
           <Items
@@ -109,9 +107,9 @@ export default function PrivacyPage() {
         </Section>
 
         <Section title="9. 운영자와 문의처">
-          <p>개인정보 보호책임자: {OPERATOR?.name ?? '공개하기 전에 적습니다'}</p>
-          <p>이메일: {OPERATOR ? <a className={link} href={`mailto:${OPERATOR.email}`}>{OPERATOR.email}</a> : '공개하기 전에 적습니다'}</p>
-          <p>시행일: {OPERATOR?.effectiveDate ?? '공개하는 날'}</p>
+          <p>개인정보 보호책임자: {OPERATOR.name}</p>
+          <p>이메일: <a className={link} href={`mailto:${OPERATOR.email}`}>{OPERATOR.email}</a></p>
+          <p>시행일: {OPERATOR.effectiveDate}</p>
           <p>내용이 바뀌면 이 화면에서 미리 알려 드립니다.</p>
         </Section>
 
