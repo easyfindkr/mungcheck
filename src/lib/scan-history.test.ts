@@ -4,7 +4,7 @@ import { parseLabel } from './label.ts';
 import { assess } from './rule-engine.ts';
 import { SAMPLES } from './samples.ts';
 import { EMPTY_PROFILE, toPetProfile } from './saved-profile.ts';
-import { claim, EMPTY_HISTORY, mergeRemote, parseHistory, record, remove, type History } from './scan-history.ts';
+import { claim, EMPTY_HISTORY, groupByProduct, mergeRemote, parseHistory, record, remove, type History } from './scan-history.ts';
 import { shareText } from './share-text.ts';
 
 const label = parseLabel(SAMPLES[0].label)!;
@@ -50,4 +50,11 @@ test('공유 글에 판정, 조건, 이유, 수의사 안내가 들어간다', (
   const text = shareText(label, assess(label, toPetProfile(profile)), profile, 'https://example.com');
   for (const part of ['[멍체크] 급여 주의', '판정 조건: 췌장염, 닭고기 알레르기', '- 급여 주의: 닭고기 포함', '수의사에게 확인', 'https://example.com']) assert.ok(text.includes(part), part);
   assert.match(shareText(label, assess(label, toPetProfile(EMPTY_PROFILE)), EMPTY_PROFILE, ''), /주의사항이 발견되지 않았습니다/);
+});
+
+test('제품명이 같으면 최근 결과로 묶고, 이름을 못 읽은 기록은 묶지 않는다', () => {
+  const entry = (id: string, n: number, productName: string | null, status: 'red' | 'green' = 'green') => ({ id, status, label: { ...label, productName }, scannedAt: day(n) });
+  const entries = [entry('a', 1, '고구마 말랭이', 'red'), entry('b', 3, '고구마  말랭이 '), entry('c', 2, null), entry('d', 4, null), entry('e', 2, '야채져키')];
+  assert.deepEqual(groupByProduct(entries).map((g) => [g.latest.status, g.ids]), [['green', ['d']], ['green', ['b', 'a']], ['green', ['c']], ['green', ['e']]]);
+  assert.equal(entries.length, 5);
 });

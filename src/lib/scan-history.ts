@@ -95,3 +95,18 @@ export function mergeRemote(current: History, sent: History, remote: HistoryEntr
     deleted,
   };
 }
+
+export type ProductGroup = { latest: HistoryEntry; ids: string[] };
+
+/** 화면에서만 제품명이 같은 기록을 묶고 최근 결과를 앞에 둔다. 저장된 기록은 그대로다. 제품명을 읽지 못한 기록은 묶지 않는다. */
+export function groupByProduct(entries: HistoryEntry[]): ProductGroup[] {
+  const groups = new Map<string, ProductGroup>();
+  for (const entry of newestFirst(entries)) {
+    const name = entry.label.productName?.normalize('NFC').toLowerCase().replace(/\s+/g, '');
+    const key = name ? `name:${name}` : `id:${entry.id}`;
+    const group = groups.get(key);
+    if (group) group.ids.push(entry.id);
+    else groups.set(key, { latest: entry, ids: [entry.id] });
+  }
+  return [...groups.values()];
+}

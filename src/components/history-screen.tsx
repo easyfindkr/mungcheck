@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import type { Status } from '@/lib/assessment-rules';
 import { UNKNOWN_PRODUCT } from '@/lib/messages';
-import type { HistoryEntry } from '@/lib/scan-history';
+import { groupByProduct, type HistoryEntry } from '@/lib/scan-history';
 import { Chip, ErrorNote, focus, PageTitle, primary, TONE } from './ui';
 
 const ORDER: Status[] = ['green', 'amber', 'red', 'gray'];
@@ -15,21 +15,23 @@ type Props = {
   busy: boolean;
   error: string | null;
   onOpen: (entry: HistoryEntry) => void;
-  onRemove: (id: string) => void;
+  /** 묶인 기록을 모두 지운다. */
+  onRemove: (ids: string[]) => void;
   onScan: () => void;
 };
 
 export function HistoryScreen({ entries, synced, busy, error, onOpen, onRemove, onScan }: Props) {
   const [filter, setFilter] = useState<Status | null>(null);
   const [confirming, setConfirming] = useState<string | null>(null);
-  const count = (status: Status) => entries.filter((e) => e.status === status).length;
+  const products = groupByProduct(entries);
+  const count = (status: Status) => products.filter((p) => p.latest.status === status).length;
   // 고른 판정의 기록을 모두 지우면 전체를 보여 준다.
   const selected = filter && count(filter) > 0 ? filter : null;
-  const shown = selected ? entries.filter((e) => e.status === selected) : entries;
+  const shown = selected ? products.filter((p) => p.latest.status === selected) : products;
 
   return (
     <main className="pb-12">
-      <PageTitle description="사진으로 확인한 제품이 자동으로 저장됩니다. 누르면 지금 등록한 반려견 정보로 다시 판정합니다.">
+      <PageTitle description="사진으로 확인한 제품이 자동으로 저장됩니다. 같은 제품은 최근 결과만 보여 줍니다. 누르면 지금 등록한 반려견 정보로 다시 판정합니다.">
         내가 확인한
         <br />
         간식 목록
@@ -44,13 +46,13 @@ export function HistoryScreen({ entries, synced, busy, error, onOpen, onRemove, 
       ) : (
         <>
           <div role="group" aria-label="판정으로 골라 보기" className="mt-8 flex flex-wrap gap-2">
-            <Chip on={selected === null} onClick={() => setFilter(null)}>전체 {entries.length}</Chip>
+            <Chip on={selected === null} onClick={() => setFilter(null)}>전체 {products.length}</Chip>
             {ORDER.filter((status) => count(status) > 0).map((status) => (
               <Chip key={status} on={selected === status} onClick={() => setFilter(status)}>{TONE[status].label} {count(status)}</Chip>
             ))}
           </div>
           <ul className="mt-6 divide-y divide-line border-y border-line">
-            {shown.map((entry) => {
+            {shown.map(({ latest: entry, ids }) => {
               const tone = TONE[entry.status];
               const name = entry.label.productName ?? UNKNOWN_PRODUCT;
               return (
@@ -60,18 +62,18 @@ export function HistoryScreen({ entries, synced, busy, error, onOpen, onRemove, 
                     <span className="min-w-0">
                       <span className="block text-[17px] font-semibold leading-snug">{name}</span>
                       <span className="mt-0.5 block text-[14px] text-faint">
-                        <span className={`font-semibold ${tone.text}`}>{tone.label}</span> · {formatDate(entry.scannedAt)}
+                        <span className={`font-semibold ${tone.text}`}>{tone.label}</span> · {formatDate(entry.scannedAt)}{ids.length > 1 && <> · <span className="whitespace-nowrap">{ids.length}번 확인</span></>}
                       </span>
                     </span>
                   </button>
                   <button
                     type="button"
-                    aria-label={confirming === entry.id ? `${name} 기록 정말 지우기` : `${name} 기록 지우기`}
-                    onClick={() => (confirming === entry.id ? onRemove(entry.id) : setConfirming(entry.id))}
+                    aria-label={confirming === entry.id ? `${name} 기록 ${ids.length}개 정말 지우기` : `${name} 기록 지우기`}
+                    onClick={() => (confirming === entry.id ? onRemove(ids) : setConfirming(entry.id))}
                     onBlur={() => setConfirming(null)}
                     className={`min-h-11 shrink-0 text-[14px] underline underline-offset-4 ${focus} ${confirming === entry.id ? 'font-semibold text-stop-text' : 'text-faint'}`}
                   >
-                    {confirming === entry.id ? '정말 지우기' : '지우기'}
+                    {confirming === entry.id ? (ids.length > 1 ? `${ids.length}개 정말 지우기` : '정말 지우기') : '지우기'}
                   </button>
                 </li>
               );

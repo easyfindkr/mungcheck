@@ -171,7 +171,7 @@ export default function MungCheckApp() {
           busy={busy}
           error={error}
           onOpen={({ id, label }) => assessLabel({ id, label, source: 'history' })}
-          onRemove={historyStore.remove}
+          onRemove={(ids) => ids.forEach(historyStore.remove)}
           onScan={() => go('scan')}
         />
       )}
