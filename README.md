@@ -45,3 +45,12 @@ Vercel에서 Production과 Preview 둘 다에 넣고, 바꾼 뒤에는 새로 �
 | `GROQ_API_KEY` | Gemini가 막혔을 때 쓰는 예비 판독. 없으면 건너뜀 |
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | 견종 목록과 스캔 기록 |
 | `GEMINI_MODEL`, `GEMINI_FALLBACK_MODELS`, `GROQ_MODEL` | 선택 사항. 판독 모델을 바꿀 때만 사용 |
+
+## 판독 기준 고치기
+
+판독 기준은 Supabase의 `assessment_rules` 테이블에 있습니다. 대시보드의 Table Editor에서 고치면 5분 안에 앱에 반영됩니다. 앱 이용자는 읽기만 할 수 있습니다.
+
+- 끄기: `enabled`를 `false`로 바꿉니다. 줄을 지우면 코드에 든 기본 규칙이 다시 쓰입니다.
+- 원료 추가: `check_kind`를 `ingredient_terms`로 하고 `ingredient_name`과 `ingredient_terms`에 이름과 낱말을 적습니다.
+- 수치 추가: `check_kind`를 `nutrient_limit`로 합니다. 출처 이름과 https 주소가 없으면 저장되지 않고, 결과는 주의(`amber`)까지만 내립니다.
+- Supabase에 연결하지 못하면 마지막으로 읽은 기준이나 `src/lib/assessment-rules.ts`의 기본 규칙으로 판정합니다.

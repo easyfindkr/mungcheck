@@ -1,14 +1,15 @@
 import type { NutrientId } from './label.ts';
 import type { AllergenId, ConditionId } from './profile.ts';
 
-// 판독 기준 데이터. 3단계에서 Supabase의 assessment_rules 테이블로 옮긴다.
+// 판독 기준의 형식과 기본 규칙. 실제 판정에는 Supabase의 assessment_rules를 쓰고(rule-store.ts),
+// 여기 있는 RULES는 DB를 읽지 못하거나 DB에서 줄이 지워졌을 때 쓴다.
 //
 // 질환별 수치는 공개 자료의 값이며 수의학 검수를 받지 않았다.
 // Hank 결정(2026-12-30): 공개 기준을 넘을 때만 출처와 함께 주의로 표시하고,
 // 나머지는 확인 필요로 둔다. 수치가 기준보다 낮다는 이유로 녹색 판정을 내리지 않는다.
 // 근거 정리: https://claude.ai/artifact/R8YFqP8xH8MdEDDqmYUd8H
 
-export const RULE_VERSION = '2026-12-30.4';
+const RULE_VERSION = '2026-12-30.4';
 
 export type Status = 'red' | 'gray' | 'amber' | 'green';
 
@@ -70,6 +71,8 @@ export type Reference = { name: string; url: string };
 
 export type RuleCheck =
   | { kind: 'ingredient'; ingredient: IngredientId }
+  /** 원료 사전에 없는 원료. 낱말이 원재료명에 들어 있는지 본다. */
+  | { kind: 'ingredient_terms'; name: string; terms: string[] }
   | { kind: 'nutrient_limit'; nutrient: NutrientId; limit: NutrientLimit };
 
 export type Rule = {
@@ -84,8 +87,11 @@ export type Rule = {
   reviewedAt: string | null;
 };
 
+/** version은 어떤 기준으로 판정했는지 남기는 값이다. */
+export type RuleSet = { rules: Rule[]; version: string };
+
 const PRD = '기획서 v1.0';
-const HANK = 'Hank 요청 2026-12-30';
+const OWNER = '제품 책임자 요청 2026-12-30';
 const FDA_XYLITOL = 'https://www.fda.gov/animal-veterinary/animal-health-literacy/paws-xylitol-toxic-dogs';
 const AKC = 'https://www.akc.org/expert-advice/health/dont-feed-your-dog-these-foods-fda-warns';
 
@@ -110,7 +116,7 @@ const allergyRule = (id: AllergenId): Rule => ({
   check: { kind: 'ingredient', ingredient: id },
   status: 'red',
   detail: ALLERGY_DETAIL,
-  source: HANK,
+  source: OWNER,
   reviewedAt: null,
 });
 
@@ -165,3 +171,5 @@ export const RULES: Rule[] = [
     reference: PURINA,
   }),
 ];
+
+export const BUILT_IN_RULES: RuleSet = { rules: RULES, version: RULE_VERSION };

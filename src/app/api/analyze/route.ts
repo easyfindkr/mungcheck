@@ -3,6 +3,7 @@ import { AllModelsFailed, type FailureKind } from '@/lib/ai-failure';
 import { extractLabel } from '@/lib/ai-extractor';
 import { parseProfile } from '@/lib/profile';
 import { assess } from '@/lib/rule-engine';
+import { loadRules } from '@/lib/rule-store';
 
 const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
 
@@ -47,8 +48,8 @@ export async function POST(req: NextRequest) {
   if (!mimeType) return fail('이 사진 형식은 읽을 수 없습니다. JPG나 PNG 사진으로 올려 주세요.', 415);
 
   try {
-    const label = await extractLabel({ base64: bytes.toString('base64'), mimeType });
-    return NextResponse.json({ label, assessment: assess(label, profile) });
+    const [label, rules] = await Promise.all([extractLabel({ base64: bytes.toString('base64'), mimeType }), loadRules()]);
+    return NextResponse.json({ label, assessment: assess(label, profile, rules) });
   } catch (err) {
     console.error('Label extraction failed:', err);
     if (err instanceof AllModelsFailed) {

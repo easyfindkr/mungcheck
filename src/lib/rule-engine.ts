@@ -2,12 +2,12 @@ import { formatNutrient, NUTRIENT_NAMES, type Label } from './label.ts';
 import { compareToLimit } from './nutrient-conversion.ts';
 import { ALLERGENS, CONDITIONS, type PetProfile } from './profile.ts';
 import {
+  BUILT_IN_RULES,
   INGREDIENTS,
-  RULE_VERSION,
-  RULES,
   type IngredientEntry,
   type Reference,
   type Rule,
+  type RuleSet,
   type Status,
 } from './assessment-rules.ts';
 
@@ -41,6 +41,15 @@ function rank(finding: Finding): number {
 // 한글은 띄어쓰기를 없애고, 영어는 단어 경계를 남긴다.
 const normalize = (raw: string) =>
   raw.normalize('NFKC').toLowerCase().replace(/\s+/g, ' ').replace(/(?<=[가-힣]) | (?=[가-힣])/g, '').trim();
+
+/** 낱말 목록을 원료 사전과 같은 형식으로 바꾼다. 영어는 낱말 단위로, 한글은 일부만 같아도 찾는다. */
+function termsEntry(name: string, terms: string[]): IngredientEntry {
+  const patterns = terms.map((term) => {
+    const text = normalize(term).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return /^[a-z].*[a-z]$/.test(text) ? `\\b${text}\\b` : text;
+  });
+  return { name, match: new RegExp(patterns.join('|')) };
+}
 
 type MatchResult = 'found' | 'unclear' | 'none';
 
@@ -94,7 +103,7 @@ function evaluate(rule: Rule, label: Label): Finding | null {
     }
   }
 
-  const entry: IngredientEntry = INGREDIENTS[check.ingredient];
+  const entry: IngredientEntry = check.kind === 'ingredient' ? INGREDIENTS[check.ingredient] : termsEntry(check.name, check.terms);
   const matched = (result: MatchResult) => label.ingredients.filter((raw) => matchIngredient(raw, entry) === result);
 
   const found = matched('found');
@@ -143,7 +152,8 @@ function checkVisibility(label: Label, profile: PetProfile): Finding[] {
 
 /** 판정 기준이 없는 질환이 있으면 주의사항 없음으로 보이지 않게 한다. */
 function checkUncoveredConditions(profile: PetProfile, rules: Rule[]): Finding[] {
-  const covered = (id: string) => rules.some(({ target }) => target.kind === 'condition' && target.id === id);
+  // 원료 규칙만 있는 질환은 수치를 비교하지 못하므로 기준이 있다고 보지 않는다.
+  const covered = (id: string) => rules.some(({ target, check }) => target.kind === 'condition' && target.id === id && check.kind === 'nutrient_limit');
   const names = [...profile.conditions.filter((id) => !covered(id)).map((id) => CONDITIONS[id]), ...profile.otherConditions];
   if (names.length === 0) return [];
   return [{
@@ -155,7 +165,7 @@ function checkUncoveredConditions(profile: PetProfile, rules: Rule[]): Finding[]
   }];
 }
 
-export function assess(label: Label, profile: PetProfile, rules: Rule[] = RULES): Assessment {
+export function assess(label: Label, profile: PetProfile, { rules, version }: RuleSet = BUILT_IN_RULES): Assessment {
   const findings = [
     ...rules.filter((rule) => applies(rule, profile)).flatMap((rule) => evaluate(forSuspected(rule, profile), label) ?? []),
     ...checkAvoided(label, profile),
@@ -163,5 +173,5 @@ export function assess(label: Label, profile: PetProfile, rules: Rule[] = RULES)
     ...checkUncoveredConditions(profile, rules),
   ].sort((a, b) => rank(a) - rank(b));
 
-  return { status: findings[0]?.status ?? 'green', findings, ruleVersion: RULE_VERSION };
+  return { status: findings[0]?.status ?? 'green', findings, ruleVersion: version };
 }
