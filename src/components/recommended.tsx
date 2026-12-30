@@ -32,7 +32,10 @@ export function Recommended({ label, profile }: { label: Label; profile: DogProf
 
   return (
     <section aria-labelledby="recommended" className="mt-10">
-      <h2 id="recommended" className="text-[20px] font-bold">대신 살펴볼 제품</h2>
+      <div className="flex items-center gap-2">
+        <h2 id="recommended" className="text-[20px] font-bold">대신 살펴볼 제품</h2>
+        {notices.length > 0 && <span className="rounded bg-line px-1.5 py-0.5 text-[12px] font-medium leading-normal text-muted">광고</span>}
+      </div>
       {example && (
         <p className="mt-3 rounded-lg bg-unknown-soft px-4 py-3 text-[15px] leading-relaxed text-unknown-text">
           화면을 확인하기 위한 예시입니다. 실제로 파는 제품이 아니며 공개 사이트에는 나오지 않습니다.
