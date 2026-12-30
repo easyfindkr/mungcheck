@@ -1,4 +1,4 @@
-import type { Label, Nutrient, NutrientId } from './label.ts';
+import { formatNutrient, type Label, type Nutrient, type NutrientId } from './label.ts';
 import type { NutrientLimit } from './assessment-rules.ts';
 
 // 라벨 수치를 공개 기준의 단위로 바꾼다. 표기되지 않은 값이나 열량은 추정하지 않는다.
@@ -25,33 +25,60 @@ function kcalPer100g(n: Nutrient): number | null {
 
 const declared = (label: Label, id: NutrientId) => label.nutrients.find((n) => n.id === id && n.state === 'declared');
 
-type Converted = { kind: 'amount'; amount: number; text: string } | { kind: 'unknown'; reason: string };
+/**
+ * 비교하지 못한 이유. missing은 포장에 없는 정보, vague는 적혀 있어도 정확하지 않은 정보, unread는 사진에서 읽지 못한 정보다.
+ */
+export type Gap = { cause: 'missing' | 'vague' | 'unread'; title: string; detail: string };
+type Converted = { kind: 'amount'; amount: number; text: string } | { kind: 'unknown'; gap: Gap };
+
+const UNKNOWN_AMOUNT = '정확한 양을 알 수 없어요';
+const NOT_COMPARABLE = '많은지 적은지 알 수 없어요';
+const absent = (label: Label, id: NutrientId) => (label.nutrients.find((n) => n.id === id)?.state ?? 'not_declared') === 'not_declared';
+
+/** 함량은 있지만 계산에 필요한 다른 값(열량, 수분)이 없을 때 */
+function gapFrom(label: Label, nutrient: Nutrient, other: { id: NutrientId; name: string }): Gap {
+  const shown = formatNutrient(nutrient);
+  const missing = absent(label, other.id);
+  const why = missing
+    ? `${other.name} 적혀 있지 않아`
+    : declared(label, other.id)
+      ? `${other.name} 적힌 방식이 달라`
+      : `${other.name} 사진에서 읽히지 않아`;
+  const cause = missing ? 'missing' : declared(label, other.id) ? 'vague' : 'unread';
+  if (nutrient.qualifier === 'min') return { cause, title: UNKNOWN_AMOUNT, detail: `포장에 ${shown}이라고만 적혀 있어 실제로는 더 많을 수 있어요. ${why} 많은 편인지도 계산할 수 없어요.` };
+  return { cause, title: NOT_COMPARABLE, detail: `포장에 적힌 값은 ${shown}예요. ${why} 많은 편인지 계산할 수 없어요.` };
+}
 
 function convert(label: Label, id: NutrientId, basis: NutrientLimit['basis']): Converted {
   const nutrient = declared(label, id);
-  if (!nutrient) return { kind: 'unknown', reason: '함량이 표기되지 않았거나 읽을 수 없습니다.' };
+  if (!nutrient) {
+    const gap: Gap = absent(label, id)
+      ? { cause: 'missing', title: '포장에 적혀 있지 않아요', detail: '제조사에 함량을 물어봐 주세요.' }
+      : { cause: 'unread', title: '사진에서 읽지 못했어요', detail: '포장에서 값을 직접 확인하거나 성분표를 다시 찍어 주세요.' };
+    return { kind: 'unknown', gap };
+  }
   const percent = toPercent(nutrient);
-  if (percent === null) return { kind: 'unknown', reason: '표기된 단위로는 기준과 비교할 수 없습니다.' };
+  if (percent === null) return { kind: 'unknown', gap: { cause: 'vague', title: NOT_COMPARABLE, detail: `포장에 적힌 ${formatNutrient(nutrient)}만으로는 많은 편인지 계산할 수 없어요.` } };
 
   if (basis === 'mg_per_100kcal') {
     const calories = declared(label, 'calories');
     const kcal = calories ? kcalPer100g(calories) : null;
-    if (!calories || kcal === null) return { kind: 'unknown', reason: '열량(kcal/100g)이 없어 기준과 비교할 수 없습니다.' };
+    if (!calories || kcal === null) return { kind: 'unknown', gap: gapFrom(label, nutrient, { id: 'calories', name: '열량이' }) };
     // 열량이 "이상"이면 실제 열량이 더 높아 100kcal당 함량은 더 낮을 수 있다.
-    if (calories.qualifier === 'min') return { kind: 'unknown', reason: '열량이 최소치로만 표기되어 비교할 수 없습니다.' };
+    if (calories.qualifier === 'min') return { kind: 'unknown', gap: { cause: 'vague', title: NOT_COMPARABLE, detail: `열량이 ${formatNutrient(calories)}이라고만 적혀 있어 많은 편인지 계산할 수 없어요.` } };
     const amount = round((percent * 1000 * 100) / kcal);
     return { kind: 'amount', amount, text: `100kcal당 약 ${Math.round(amount)}mg` };
   }
   const moisture = declared(label, 'moisture');
   const water = moisture ? toPercent(moisture) : null;
-  if (water === null || water >= 100) return { kind: 'unknown', reason: '수분 함량이 없어 기준과 비교할 수 없습니다.' };
+  if (water === null || water >= 100) return { kind: 'unknown', gap: gapFrom(label, nutrient, { id: 'moisture', name: '수분이' }) };
   const amount = round((percent / (100 - water)) * 100);
   return { kind: 'amount', amount, text: `수분을 빼면 약 ${Number(amount.toFixed(1))}%` };
 }
 
 export type Comparison =
   | { kind: 'over' | 'not_over'; amount: string }
-  | { kind: 'unknown'; reason: string };
+  | { kind: 'unknown'; gap: Gap };
 
 export function compareToLimit(label: Label, id: NutrientId, limit: NutrientLimit): Comparison {
   const converted = convert(label, id, limit.basis);
@@ -59,7 +86,10 @@ export function compareToLimit(label: Label, id: NutrientId, limit: NutrientLimi
   const { amount, text } = converted;
 
   // "이하"는 최대치라서 실제로 기준을 넘었다고 볼 근거가 되지 않는다.
-  if (declared(label, id)?.qualifier === 'max') return { kind: 'unknown', reason: `최대치로만 표기되어 실제 함량을 알 수 없습니다(${text}).` };
+  const nutrient = declared(label, id);
+  if (nutrient?.qualifier === 'max') {
+    return { kind: 'unknown', gap: { cause: 'vague', title: UNKNOWN_AMOUNT, detail: `포장에 ${formatNutrient(nutrient)}라고만 적혀 있어 실제 양은 더 적을 수 있어요.` } };
+  }
   const over = limit.over === 'above' ? amount > limit.value : amount >= limit.value;
   return { kind: over ? 'over' : 'not_over', amount: text };
 }

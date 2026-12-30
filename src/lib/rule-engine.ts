@@ -1,5 +1,5 @@
 import { formatNutrient, NUTRIENT_NAMES, type Label } from './label.ts';
-import { compareToLimit } from './nutrient-conversion.ts';
+import { compareToLimit, type Gap } from './nutrient-conversion.ts';
 import { ALLERGENS, CONDITIONS, type PetProfile } from './profile.ts';
 import {
   BUILT_IN_RULES,
@@ -13,6 +13,11 @@ import {
 
 // 판독 엔진. AI를 호출하지 않고 성분표, 반려견 정보, 판독 기준만 비교한다.
 
+/** 확인 필요가 나온 이유. 결과 맨 위의 설명을 고르는 데 쓴다. */
+type Cause =
+  | { kind: 'harmful' | 'unread' | 'unclear' | 'no_rule' }
+  | { kind: 'nutrient'; gap: Gap['cause']; condition: string };
+
 export type Finding = {
   ruleId: string;
   status: Exclude<Status, 'green'>;
@@ -20,12 +25,17 @@ export type Finding = {
   detail: string;
   /** 근거가 된 원재료 표기 */
   ingredients: string[];
+  /** 눌러야 보이는 기준 설명 */
+  more?: string;
   /** 수치 기준의 출처 */
   reference?: Reference;
+  cause?: Cause;
 };
 
 export type Assessment = {
   status: Status;
+  /** 확인 필요일 때 무엇이 부족한지 알리는 설명 */
+  summary?: string;
   findings: Finding[];
   ruleVersion: string;
 };
@@ -51,7 +61,7 @@ function termsEntry(name: string, terms: string[]): IngredientEntry {
   return { name, match: new RegExp(patterns.join('|')) };
 }
 
-const UNCERTAIN_DETAIL = '글자가 흐려 읽을 때마다 결과가 달랐습니다. 포장에서 직접 확인하거나 더 가까이 찍어 주세요.';
+const UNCERTAIN_DETAIL = '글자가 흐려 읽을 때마다 결과가 달랐어요. 포장에서 직접 확인하거나 더 가까이 찍어 주세요.';
 
 type MatchResult = 'found' | 'unclear' | 'none';
 
@@ -89,20 +99,27 @@ function evaluate(rule: Rule, label: Label): Finding | null {
     const nutrient = label.nutrients.find((n) => n.id === id);
     const shown = nutrient?.state === 'declared' ? `${NUTRIENT_NAMES[id]} ${formatNutrient(nutrient)}` : NUTRIENT_NAMES[id];
     const comparison = compareToLimit(label, id, limit);
+    const name = NUTRIENT_NAMES[id];
+    const condition = rule.target.kind === 'condition' ? CONDITIONS[rule.target.id] : '';
     const base = { ruleId: rule.id, ingredients: [], reference: limit.reference };
-    switch (comparison.kind) {
-      case 'over':
-        return { ...base, status: rule.status, title: `${shown}, 공개 기준을 넘음`, detail: `${comparison.amount}입니다. ${limit.text}` };
-      case 'not_over':
-        return {
-          ...base,
-          status: 'gray',
-          title: `${shown}, 적합한지 확인 필요`,
-          detail: `${comparison.amount}입니다. 표기만으로는 적합하다고 판단할 수 없습니다. ${limit.text}`,
-        };
-      case 'unknown':
-        return { ...base, status: 'gray', title: `${shown}, 기준과 비교할 수 없음`, detail: `${comparison.reason} ${limit.text}` };
+    if (comparison.kind === 'over') {
+      return { ...base, status: rule.status, title: `${shown}, 공개 기준을 넘음`, detail: `계산하면 ${comparison.amount}입니다.`, more: limit.text };
     }
+    if (comparison.kind === 'unknown') {
+      const { cause, title, detail } = comparison.gap;
+      return { ...base, status: 'gray', title: `${name}: ${title}`, detail, more: limit.text, cause: { kind: 'nutrient', gap: cause, condition } };
+    }
+    return {
+      ...base,
+      status: 'gray',
+      title: `${name}: 괜찮은 양인지 알 수 없어요`,
+      detail:
+        nutrient?.qualifier === 'min'
+          ? `적힌 값은 공개 기준을 넘지 않지만, ${formatNutrient(nutrient)}이라고만 적혀 있어 실제로는 더 많을 수 있어요.`
+          : '적힌 값은 공개 기준을 넘지 않지만, 이것만으로 먹여도 된다고 볼 수는 없어요.',
+      more: `계산하면 ${comparison.amount}입니다. ${limit.text}`,
+      cause: { kind: 'nutrient', gap: 'vague', condition },
+    };
   }
 
   const entry: IngredientEntry = check.kind === 'ingredient' ? INGREDIENTS[check.ingredient] : termsEntry(check.name, check.terms);
@@ -110,21 +127,22 @@ function evaluate(rule: Rule, label: Label): Finding | null {
 
   const found = matched('found');
   if (found.length > 0) {
-    return { ruleId: rule.id, status: rule.status, title: `${entry.name} 포함`, detail: rule.detail, ingredients: found };
+    return { ruleId: rule.id, status: rule.status, title: `${entry.name} 포함`, detail: rule.detail, ingredients: found, ...(rule.status === 'gray' && { cause: { kind: 'harmful' } }) };
   }
   const unclear = matched('unclear');
   if (unclear.length > 0) {
     return {
       ruleId: rule.id,
       status: 'gray',
-      title: `${entry.name} 포함 여부가 불분명함`,
-      detail: '원재료 이름만으로는 알 수 없습니다. 제조사에 문의해 주세요.',
+      title: `${entry.name}: 들어 있는지 알 수 없어요`,
+      detail: '원재료 이름만으로는 알 수 없어요. 제조사에 물어봐 주세요.',
       ingredients: unclear,
+      cause: { kind: 'unclear' },
     };
   }
   const uncertain = matched('found', label.uncertainIngredients);
   if (uncertain.length > 0) {
-    return { ruleId: rule.id, status: 'gray', title: `${entry.name} 포함 여부가 불분명함`, detail: UNCERTAIN_DETAIL, ingredients: uncertain };
+    return { ruleId: rule.id, status: 'gray', title: `${entry.name}: 들어 있는지 알 수 없어요`, detail: UNCERTAIN_DETAIL, ingredients: uncertain, cause: { kind: 'unread' } };
   }
   return null;
 }
@@ -135,7 +153,7 @@ function checkAvoided(label: Label, profile: PetProfile): Finding[] {
     const ingredients = contains(label.ingredients);
     const uncertain = contains(label.uncertainIngredients);
     if (ingredients.length === 0 && uncertain.length > 0) {
-      return [{ ruleId: 'avoid-ingredient', status: 'gray', title: `피하고 싶은 원료 ${avoid} 포함 여부가 불분명함`, detail: UNCERTAIN_DETAIL, ingredients: uncertain }];
+      return [{ ruleId: 'avoid-ingredient', status: 'gray', title: `피하고 싶은 원료 ${avoid}: 들어 있는지 알 수 없어요`, detail: UNCERTAIN_DETAIL, ingredients: uncertain, cause: { kind: 'unread' } }];
     }
     if (ingredients.length === 0) return [];
     return [{
@@ -155,9 +173,10 @@ function checkVisibility(label: Label, profile: PetProfile): Finding[] {
   return [{
     ruleId: 'ingredients-not-visible',
     status: 'gray',
-    title: label.ingredientsVisibility === 'partial' ? '원재료명을 끝까지 읽지 못함' : '원재료명을 읽지 못함',
-    detail: `${target}가 들어 있는지 끝까지 확인하지 못했습니다. 원재료명이 처음부터 끝까지 크게 보이도록 다시 찍어 주세요.`,
+    title: label.ingredientsVisibility === 'partial' ? '원재료명을 끝까지 읽지 못했어요' : '원재료명을 읽지 못했어요',
+    detail: `${target}가 들어 있는지 끝까지 확인하지 못했어요. 원재료명이 처음부터 끝까지 크게 보이도록 다시 찍어 주세요.`,
     ingredients: [],
+    cause: { kind: 'unread' },
   }];
 }
 
@@ -171,9 +190,25 @@ function checkUncoveredConditions(profile: PetProfile, rules: Rule[]): Finding[]
     ruleId: 'condition-without-rule',
     status: 'gray',
     title: `아직 판정 기준이 없는 질환: ${names.join(', ')}`,
-    detail: '이 질환에 맞는 제품인지 판단할 수 없습니다. 성분표를 보여 주고 수의사에게 확인하세요.',
+    detail: '이 질환에 맞는 제품인지 판단할 수 없어요. 수의사에게 성분표를 보여 주고 확인해 주세요.',
     ingredients: [],
+    cause: { kind: 'no_rule' },
   }];
+}
+
+/** 가장 먼저 해결할 이유 하나를 고른다. 나머지는 아래 목록에 나온다. */
+function summarizeGaps(findings: Finding[]): string {
+  const causes = findings.flatMap(({ cause }) => cause ?? []);
+  const has = (kind: Cause['kind']) => causes.some((c) => c.kind === kind);
+  const nutrients = causes.flatMap((c) => (c.kind === 'nutrient' ? [c] : []));
+  const conditions = [...new Set(nutrients.map((c) => c.condition))].join(', ');
+
+  if (has('harmful')) return '반려견에게 해로울 수 있다고 알려진 원료가 들어 있어요. 먹이기 전에 수의사에게 확인해 주세요.';
+  if (has('unread') || nutrients.some((c) => c.gap === 'unread')) return '사진에서 읽지 못한 부분이 있어요. 포장에서 직접 확인하거나 더 잘 보이게 다시 찍어 주세요.';
+  if (nutrients.some((c) => c.gap === 'missing')) return `${conditions}에 중요한 정보가 포장에 없어요. 제조사나 수의사에게 확인해 주세요.`;
+  if (nutrients.length > 0) return `포장에 적힌 정보만으로는 ${conditions}에 괜찮은지 알 수 없어요. 수의사에게 확인해 주세요.`;
+  if (has('no_rule')) return '등록한 질환에 맞는지 판단할 기준이 아직 없어요. 수의사에게 확인해 주세요.';
+  return '원재료 이름만으로는 알 수 없는 원료가 있어요. 제조사에 확인해 주세요.';
 }
 
 export function assess(label: Label, profile: PetProfile, { rules, version }: RuleSet = BUILT_IN_RULES): Assessment {
@@ -184,5 +219,6 @@ export function assess(label: Label, profile: PetProfile, { rules, version }: Ru
     ...checkUncoveredConditions(profile, rules),
   ].sort((a, b) => rank(a) - rank(b));
 
-  return { status: findings[0]?.status ?? 'green', findings, ruleVersion: version };
+  const status = findings[0]?.status ?? 'green';
+  return { status, ...(status === 'gray' && { summary: summarizeGaps(findings) }), findings, ruleVersion: version };
 }

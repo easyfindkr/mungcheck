@@ -117,7 +117,8 @@ test('췌장염 지방은 수분을 뺀 값이 15%를 넘을 때만 주의다', 
   assert.equal(fat(30, 'max', 20).finding.status, 'gray');
   assert.equal(fat(30, 'min', 100).finding.status, 'gray');
   const over = fat(24, 'min', 18);
-  assert.match(over.finding.detail, /약 29\.3%.*Purina.*MSD/);
+  assert.match(over.finding.detail, /약 29\.3%/);
+  assert.match(over.finding.more ?? '', /Purina.*MSD/);
   assert.equal(over.finding.reference?.name, 'Purina Institute');
 });
 
@@ -193,4 +194,31 @@ test('판정 기준이 없는 질환은 주의사항 없음이 될 수 없고, �
   }
   assert.ok(!assess(plain, profile({ conditions: ['kidney', 'heart', 'pancreatitis'] })).findings.some((f) => f.ruleId === 'condition-without-rule'));
   assert.deepEqual(parseProfile({ conditions: [] })?.otherConditions, []);
+});
+
+test('확인 필요의 설명은 무엇이 왜 부족한지 알린다', () => {
+  const run = (nutrients: unknown[], p: Partial<PetProfile>, ingredients = ['고구마'], extra = {}) => assess(label(ingredients, { nutrients, ...extra }), profile(p));
+  const title = (a: ReturnType<typeof run>, id: string) => a.findings.find((f) => f.ruleId === id)?.title;
+
+  const kidney = run([declared('phosphorus', 0.01, '%', 'min')], { conditions: ['kidney'] });
+  assert.equal(kidney.summary, '신장질환에 중요한 정보가 포장에 없어요. 제조사나 수의사에게 확인해 주세요.');
+  assert.equal(title(kidney, 'kidney-phosphorus'), '인: 정확한 양을 알 수 없어요');
+  assert.match(kidney.findings[0].detail, /0\.01% 이상이라고만 .*열량이 적혀 있지 않아/);
+  assert.match(kidney.findings[0].more ?? '', /150mg/);
+  assert.equal(title(kidney, 'kidney-sodium'), '나트륨: 포장에 적혀 있지 않아요');
+
+  const kcal = declared('calories', 300, 'kcal/100g', 'exact');
+  const vague = run([declared('phosphorus', 0.1, '%', 'exact'), declared('sodium', 0.1, '%', 'max'), kcal], { conditions: ['kidney'] });
+  assert.match(vague.summary ?? '', /적힌 정보만으로는 신장질환/);
+  assert.match(vague.findings.map((f) => f.detail).join(), /기준을 넘지 않지만.*0\.1% 이하라고만/);
+
+  const blurry = run([], { conditions: ['heart'] }, ['고구마'], { analysisVisibility: 'partial' });
+  assert.equal(title(blurry, 'heart-sodium'), '나트륨: 사진에서 읽지 못했어요');
+  assert.match(blurry.summary ?? '', /읽지 못한 부분/);
+
+  assert.match(run([], {}, ['고구마'], { ingredientsVisibility: 'partial' }).summary ?? '', /읽지 못한 부분/);
+  assert.match(run([], {}, ['대파']).summary ?? '', /해로울 수 있다고/);
+  assert.match(run([], { conditions: ['diabetes'] }).summary ?? '', /기준이 아직 없어요/);
+  assert.match(run([], { allergies: ['chicken'] }, ['육분']).summary ?? '', /원재료 이름만으로는/);
+  assert.equal(run([], { allergies: ['chicken'] }, ['닭고기']).summary, undefined);
 });

@@ -119,7 +119,7 @@ export function ProfileScreen({ breeds, profile, watch, onChange, error, onScan,
         />
       </section>
 
-      <Section title="흔히 살피는 항목" description="견종과 나이에 따라 미리 골라 두었습니다. 눌러서 더하거나 뺄 수 있습니다. 진단이 아니므로 판정에는 쓰지 않고 결과 화면에 메모로만 보여 드립니다.">
+      <Section title="흔히 살피는 항목" description="견종과 나이에 따라 미리 골라 두었습니다. 눌러서 더하거나 뺄 수 있습니다. 진단이 아니므로 판정에는 쓰지 않습니다.">
         {watch.map(({ name, on }) => (
           <Chip key={name} on={on} onClick={() => update({ watch: { ...profile.watch, [name]: !on } })}>{name}</Chip>
         ))}
