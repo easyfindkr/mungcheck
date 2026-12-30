@@ -1,20 +1,24 @@
 'use client';
 
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { HistoryScreen } from '@/components/history-screen';
 import { ProfileScreen } from '@/components/profile-screen';
 import { ResultScreen, type LabelSource } from '@/components/result-screen';
 import { ScanScreen } from '@/components/scan-screen';
 import { Header, type Screen } from '@/components/ui';
 import { FALLBACK_BREEDS, loadBreeds, type Breed } from '@/lib/breeds';
+import { historyStore } from '@/lib/history-store';
 import { parseLabel, type Label } from '@/lib/label';
 import type { Assessment } from '@/lib/rule-engine';
 import { profileStore, toPetProfile, type DogProfile } from '@/lib/saved-profile';
 import { compressImage, postForResult, RetryableError } from '@/lib/scan-client';
 
-type Reading = { label: Label; source: LabelSource };
+/** id는 기록에 남기는 스캔에만 있다. 샘플은 저장하지 않는다. */
+type Reading = { label: Label; source: LabelSource; id: string | null };
 
 export default function MungCheckApp() {
   const profile = useSyncExternalStore(profileStore.subscribe, profileStore.get, profileStore.getServer);
+  const { history, synced } = useSyncExternalStore(historyStore.subscribe, historyStore.get, historyStore.getServer);
   const [breeds, setBreeds] = useState<Breed[]>(FALLBACK_BREEDS);
   const [screen, setScreen] = useState<Screen>('profile');
   const [reading, setReading] = useState<Reading | null>(null);
@@ -29,6 +33,7 @@ export default function MungCheckApp() {
 
   useEffect(() => {
     loadBreeds().then(setBreeds, () => {});
+    void historyStore.sync();
     return () => job.current?.abort();
   }, []);
 
@@ -59,8 +64,9 @@ export default function MungCheckApp() {
     try {
       const next = await work(controller.signal);
       if (controller.signal.aborted) return false;
-      setReading({ label: next.label, source: next.source });
+      setReading({ label: next.label, source: next.source, id: next.id });
       setAssessment(next.assessment);
+      if (next.id) historyStore.save({ id: next.id, label: next.label, status: next.assessment.status });
       show('result');
       return true;
     } catch (err) {
@@ -84,14 +90,15 @@ export default function MungCheckApp() {
       body.append('image', await compressImage(photo));
       body.append('profile', JSON.stringify(toPetProfile(profile)));
       const result = await postForResult<{ label: Label; assessment: Assessment }>('/api/analyze', { body, signal });
-      return { ...result, source: 'photo' };
+      return { ...result, source: 'photo', id: crypto.randomUUID() };
     }, photo);
 
   // AI를 호출하지 않고 이미 읽은 성분표를 판정한다.
-  const assessLabel = (label: Label, source: LabelSource) =>
+  const assessLabel = ({ label, source, id }: Reading) =>
     run(async (signal) => ({
       label,
       source,
+      id,
       assessment: await postForResult<Assessment>('/api/assess', {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ label, profile: toPetProfile(profile) }),
@@ -101,7 +108,7 @@ export default function MungCheckApp() {
 
   const go = (next: Screen) => {
     if (next === 'result' && !assessment) {
-      if (reading) assessLabel(reading.label, reading.source);
+      if (reading) assessLabel(reading);
       return;
     }
     reset();
@@ -135,7 +142,7 @@ export default function MungCheckApp() {
           busy={busy}
           error={error}
           onPhoto={analyzePhoto}
-          onSample={(sample) => assessLabel(parseLabel(sample) ?? sample, 'sample')}
+          onSample={(sample) => assessLabel({ label: parseLabel(sample) ?? sample, source: 'sample', id: null })}
           onCancel={reset}
           onRetry={failedPhoto ? () => analyzePhoto(failedPhoto) : null}
         />
@@ -149,7 +156,18 @@ export default function MungCheckApp() {
           busy={busy}
           error={error}
           onEditProfile={() => go('profile')}
-          onEditLabel={(label) => assessLabel(label, 'edited')}
+          onEditLabel={(label) => assessLabel({ label, source: 'edited', id: reading.id })}
+          onScan={() => go('scan')}
+        />
+      )}
+      {screen === 'history' && (
+        <HistoryScreen
+          entries={history.entries}
+          synced={synced}
+          busy={busy}
+          error={error}
+          onOpen={({ id, label }) => assessLabel({ id, label, source: 'history' })}
+          onRemove={historyStore.remove}
           onScan={() => go('scan')}
         />
       )}

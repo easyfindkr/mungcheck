@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import type { Status } from '@/lib/assessment-rules';
+import { STATUS_TEXT } from '@/lib/messages';
 
 export const focus =
   'outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-paper';
@@ -11,29 +12,25 @@ export const inputBox = `w-full rounded-lg border border-[#dad4cb] bg-white ${fo
 
 export const TONE: Record<Status, { label: string; summary: string; fill: string; text: string; soft: string }> = {
   green: {
-    label: '확인된 주의사항 없음',
-    summary: '확인 가능한 성분과 등록된 관리 기준에서 주의사항이 발견되지 않았습니다.',
+    ...STATUS_TEXT.green,
     fill: 'bg-ok',
     text: 'text-ok-text',
     soft: 'bg-ok-soft',
   },
   amber: {
-    label: '주의',
-    summary: '건강 관리 목적이나 의심되는 알레르기, 피하고 싶은 원료에 해당합니다.',
+    ...STATUS_TEXT.amber,
     fill: 'bg-warn',
     text: 'text-warn-text',
     soft: 'bg-warn-soft',
   },
   red: {
-    label: '급여 주의',
-    summary: '유해 원료나 확인된 알레르기 원료가 발견되었습니다.',
+    ...STATUS_TEXT.red,
     fill: 'bg-stop',
     text: 'text-stop-text',
     soft: 'bg-stop-soft',
   },
   gray: {
-    label: '확인 필요',
-    summary: '표기되지 않았거나 확인이 더 필요한 정보가 있어 판단할 수 없습니다.',
+    ...STATUS_TEXT.gray,
     fill: 'bg-unknown',
     text: 'text-unknown-text',
     soft: 'bg-unknown-soft',
@@ -76,11 +73,12 @@ export function Chip({ on, onClick, children }: { on: boolean; onClick: () => vo
   );
 }
 
-export type Screen = 'profile' | 'scan' | 'result';
+export type Screen = 'profile' | 'scan' | 'result' | 'history';
 const SCREENS: [Screen, string][] = [
   ['profile', '프로필'],
   ['scan', '스캔'],
   ['result', '결과'],
+  ['history', '기록'],
 ];
 
 export function Header({ screen, go, canResult }: { screen: Screen; go: (screen: Screen) => void; canResult: boolean }) {
@@ -90,14 +88,14 @@ export function Header({ screen, go, canResult }: { screen: Screen; go: (screen:
         <Signal status="all" size={6} />
         멍체크
       </span>
-      <nav aria-label="진행 단계" className="flex gap-4">
+      <nav aria-label="화면" className="flex gap-4">
         {SCREENS.map(([id, name]) => (
           <button
             key={id}
             type="button"
             onClick={() => go(id)}
             disabled={id === 'result' && !canResult}
-            aria-current={screen === id ? 'step' : undefined}
+            aria-current={screen === id ? 'page' : undefined}
             className={`min-h-11 border-b-2 text-[15px] ${focus} ${
               screen === id ? 'border-ink font-semibold' : 'border-transparent text-faint disabled:text-[#a8a299]'
             }`}

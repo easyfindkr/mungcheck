@@ -18,7 +18,9 @@ export async function loadBreeds(): Promise<Breed[]> {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (!url || !key) return FALLBACK_BREEDS;
-  const { data, error } = await createClient(url, key)
+  // 견종 목록은 누구나 보는 자료다. 기록 저장용 익명 로그인과 섞이지 않게 세션을 쓰지 않는다.
+  const db = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'mungcheck-public' } });
+  const { data, error } = await db
     .from('breeds')
     .select('id, name_ko, name_en, default_conditions')
     .order('name_ko', { ascending: true });

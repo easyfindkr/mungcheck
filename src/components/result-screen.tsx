@@ -3,37 +3,24 @@
 import { Fragment, useState } from 'react';
 import { formatNutrient, NUTRIENT_NAMES, type Label, type NutrientId } from '@/lib/label';
 import { describeConversion } from '@/lib/nutrient-conversion';
-import { ALLERGENS, CONDITIONS } from '@/lib/profile';
+import { UNKNOWN_PRODUCT, VET_NOTICE } from '@/lib/messages';
 import type { Assessment, Finding } from '@/lib/rule-engine';
-import { toPetProfile, type DogProfile } from '@/lib/saved-profile';
+import { summarizeProfile, type DogProfile } from '@/lib/saved-profile';
+import { shareText } from '@/lib/share-text';
 import { LabelEditor } from './label-editor';
+import { ShareButtons } from './share-buttons';
 import { card, ErrorNote, primary, Signal, textButton, TONE } from './ui';
 
-// 수의사와 협의한 뒤 다음 버전에서 문구를 바꾼다.
-const VET_NOTICE = {
-  title: '먹이기 전에 수의사에게 확인하세요',
-  body: '이 결과는 성분표에 표시된 정보를 정리한 참고 자료이며 진단이나 처방이 아닙니다. 질환이나 알레르기가 있거나 약을 먹고 있다면 꼭 수의사와 상의해 주세요.',
-};
-
-export type LabelSource = 'photo' | 'sample' | 'edited';
+export type LabelSource = 'photo' | 'sample' | 'edited' | 'history';
 const SOURCE_NOTE: Record<LabelSource, string> = {
   photo: '사진에서 읽은 값입니다. 포장과 같은지 한 번 확인해 주세요.',
   sample: '화면을 시험하기 위한 가상 제품입니다.',
   edited: '보호자가 고친 값이 들어 있습니다.',
+  history: '저장한 성분표를 지금 등록한 반려견 정보로 다시 판정했습니다.',
 };
 
 // 표기가 없어도 늘 보여 주는 항목
 const KEY_NUTRIENTS: NutrientId[] = ['protein', 'fat', 'sodium', 'phosphorus', 'moisture', 'calories'];
-
-function summarize(profile: DogProfile): string {
-  const { avoidIngredients } = toPetProfile(profile);
-  return [
-    ...profile.conditions.map((id) => CONDITIONS[id]),
-    ...profile.allergies.map((id) => `${ALLERGENS[id]} 알레르기`),
-    ...profile.suspectedAllergies.map((id) => `${ALLERGENS[id]} 알레르기 의심`),
-    ...avoidIngredients.map((v) => `${v} 피함`),
-  ].join(', ');
-}
 
 function Reason({ finding }: { finding: Finding }) {
   const tone = TONE[finding.status];
@@ -141,7 +128,7 @@ export function ResultScreen({ profile, label, source, assessment, busy, error, 
       <section className="flex items-start justify-between gap-4 border-b border-line pb-5">
         <div>
           <p className="text-[17px] font-bold">{dog}</p>
-          <p className="mt-1 text-[15px] leading-relaxed text-muted">{summarize(profile) || '등록한 질환이나 알레르기 없음'}</p>
+          <p className="mt-1 text-[15px] leading-relaxed text-muted">{summarizeProfile(profile) || '등록한 질환이나 알레르기 없음'}</p>
         </div>
         <button type="button" className={`${textButton} -mt-2.5`} onClick={onEditProfile}>수정</button>
       </section>
@@ -153,7 +140,7 @@ export function ResultScreen({ profile, label, source, assessment, busy, error, 
             <h1 id="verdict" className={`font-bold leading-[1.15] tracking-[-0.02em] ${assessment.status === 'green' ? 'text-[30px]' : 'text-[38px]'} ${tone.text}`}>
               {tone.label}
             </h1>
-            <p className="mt-3 text-[18px] font-semibold leading-snug">{label.productName ?? '제품명을 읽지 못함'}</p>
+            <p className="mt-3 text-[18px] font-semibold leading-snug">{label.productName ?? UNKNOWN_PRODUCT}</p>
           </div>
         </div>
         <p className="mt-6 text-[16px] leading-relaxed text-body">{tone.summary}</p>
@@ -168,6 +155,8 @@ export function ResultScreen({ profile, label, source, assessment, busy, error, 
         <h2 id="vet-notice" className="text-[17px] font-bold">{VET_NOTICE.title}</h2>
         <p className="mt-1.5 text-[15px] leading-relaxed text-body">{VET_NOTICE.body}</p>
       </section>
+
+      <ShareButtons key={`${assessment.status}-${label.productName}`} text={shareText(label, assessment, profile, window.location.origin)} />
 
       <section className="mt-12">
         <div className="flex items-center justify-between">

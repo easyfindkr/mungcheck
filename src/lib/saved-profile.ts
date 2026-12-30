@@ -1,4 +1,4 @@
-import { parseProfile, type PetProfile } from './profile.ts';
+import { ALLERGENS, CONDITIONS, parseProfile, type PetProfile } from './profile.ts';
 
 // 보호자가 입력한 반려견 정보. 로그인 전까지는 이 브라우저에만 저장한다.
 
@@ -26,6 +26,16 @@ export function toPetProfile({ conditions, allergies, suspectedAllergies, avoidT
     suspectedAllergies,
     avoidIngredients: avoidText.split(',').map((v) => v.trim()).filter(Boolean),
   };
+}
+
+/** 판정에 쓴 조건을 한 줄로 적는다. */
+export function summarizeProfile(profile: DogProfile): string {
+  return [
+    ...profile.conditions.map((id) => CONDITIONS[id]),
+    ...profile.allergies.map((id) => `${ALLERGENS[id]} 알레르기`),
+    ...profile.suspectedAllergies.map((id) => `${ALLERGENS[id]} 알레르기 의심`),
+    ...toPetProfile(profile).avoidIngredients.map((v) => `${v} 피함`),
+  ].join(', ');
 }
 
 /** 저장된 내용이 지금 형식과 맞지 않으면 빈 정보로 시작한다. */
