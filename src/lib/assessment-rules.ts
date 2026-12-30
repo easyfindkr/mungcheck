@@ -8,7 +8,7 @@ import type { AllergenId, ConditionId } from './profile.ts';
 // 나머지는 확인 필요로 둔다. 수치가 기준보다 낮다는 이유로 녹색 판정을 내리지 않는다.
 // 근거 정리: https://claude.ai/artifact/R8YFqP8xH8MdEDDqmYUd8H
 
-export const RULE_VERSION = '2026-12-30.2';
+export const RULE_VERSION = '2026-12-30.3';
 
 export type Status = 'red' | 'gray' | 'amber' | 'green';
 

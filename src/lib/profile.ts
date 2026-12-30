@@ -17,7 +17,10 @@ export type AllergenId = keyof typeof ALLERGENS;
 
 export type PetProfile = {
   conditions: ConditionId[];
+  /** 확인된 알레르기 */
   allergies: AllergenId[];
+  /** 의심되지만 확인되지 않은 알레르기 */
+  suspectedAllergies: AllergenId[];
   avoidIngredients: string[];
 };
 
@@ -28,17 +31,20 @@ function list(value: unknown): unknown[] {
 /** 모르는 항목이 섞여 있으면 null을 돌려준다. 조용히 빼면 그 조건 없이 판정하게 된다. */
 export function parseProfile(raw: unknown): PetProfile | null {
   if (typeof raw !== 'object' || raw === null) return null;
-  const { conditions, allergies, avoidIngredients } = raw as Record<string, unknown>;
+  const { conditions, allergies, suspectedAllergies, avoidIngredients } = raw as Record<string, unknown>;
 
   const conditionList = list(conditions);
   const allergyList = list(allergies);
+  const suspectedList = list(suspectedAllergies);
   const isCondition = (v: unknown): v is ConditionId => typeof v === 'string' && Object.hasOwn(CONDITIONS, v);
   const isAllergen = (v: unknown): v is AllergenId => typeof v === 'string' && Object.hasOwn(ALLERGENS, v);
-  if (!conditionList.every(isCondition) || !allergyList.every(isAllergen)) return null;
+  if (!conditionList.every(isCondition) || !allergyList.every(isAllergen) || !suspectedList.every(isAllergen)) return null;
 
   return {
     conditions: conditionList,
     allergies: allergyList,
+    // 같은 원료가 양쪽에 있으면 확인된 쪽을 따른다.
+    suspectedAllergies: suspectedList.filter((id) => !allergyList.includes(id)),
     avoidIngredients: list(avoidIngredients)
       .filter((v): v is string => typeof v === 'string')
       .map((v) => v.trim().slice(0, 30))

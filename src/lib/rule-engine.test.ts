@@ -6,7 +6,7 @@ import { parseProfile, type PetProfile } from './profile.ts';
 import { assess } from './rule-engine.ts';
 import { SAMPLES } from './samples.ts';
 
-const profile = (p: Partial<PetProfile> = {}): PetProfile => ({ conditions: [], allergies: [], avoidIngredients: [], ...p });
+const profile = (p: Partial<PetProfile> = {}): PetProfile => ({ conditions: [], allergies: [], suspectedAllergies: [], avoidIngredients: [], ...p });
 
 function label(ingredients: string[], extra: Record<string, unknown> = {}): Label {
   const parsed = parseLabel({
@@ -159,4 +159,20 @@ test('형식이 틀린 입력은 받지 않는다', () => {
   assert.equal(parseProfile(null), null);
   assert.equal(parseProfile({ conditions: ['없는 질환'] }), null);
   assert.equal(parseProfile({ allergies: ['toString'] }), null);
+});
+
+test('의심되는 알레르기 원료는 주의, 확인된 알레르기 원료는 급여 주의다', () => {
+  const jerky = SAMPLES[0].label;
+  const suspected = assess(jerky, profile({ suspectedAllergies: ['chicken'] }));
+  assert.equal(suspected.status, 'amber');
+  assert.match(suspected.findings[0].detail, /의심/);
+  assert.equal(assess(jerky, profile({ allergies: ['chicken'], suspectedAllergies: ['gluten'] })).status, 'red');
+  assert.equal(assess(label(['육분']), profile({ suspectedAllergies: ['chicken'] })).status, 'gray');
+  assert.equal(assess(label(['고구마']), profile({ suspectedAllergies: ['chicken'] })).status, 'green');
+  assert.deepEqual(parseProfile({ allergies: ['egg'], suspectedAllergies: ['egg', 'beef'] })?.suspectedAllergies, ['beef']);
+  assert.equal(parseProfile({ suspectedAllergies: ['모름'] }), null);
+});
+
+test('너무 길어 잘린 원재료가 있으면 끝까지 확인한 것으로 보지 않는다', () => {
+  assert.equal(assess(label([`${'고구마 '.repeat(40)}자일리톨`]), profile()).status, 'gray');
 });

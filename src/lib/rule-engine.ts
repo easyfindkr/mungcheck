@@ -60,8 +60,14 @@ function applies(rule: Rule, profile: PetProfile): boolean {
     case 'condition':
       return profile.conditions.includes(rule.target.id);
     case 'allergy':
-      return profile.allergies.includes(rule.target.id);
+      return profile.allergies.includes(rule.target.id) || profile.suspectedAllergies.includes(rule.target.id);
   }
+}
+
+/** 의심만 되는 알레르기 원료는 급여 주의가 아니라 주의로 낮춘다. */
+function forSuspected(rule: Rule, profile: PetProfile): Rule {
+  if (rule.target.kind !== 'allergy' || profile.allergies.includes(rule.target.id)) return rule;
+  return { ...rule, status: 'amber', detail: '알레르기가 의심된다고 등록한 원료가 원재료명에 있습니다.' };
 }
 
 function evaluate(rule: Rule, label: Label): Finding | null {
@@ -124,7 +130,7 @@ function checkAvoided(label: Label, profile: PetProfile): Finding[] {
 
 function checkVisibility(label: Label, profile: PetProfile): Finding[] {
   if (label.ingredientsVisibility === 'complete') return [];
-  const allergies = profile.allergies.map((id) => ALLERGENS[id]).join(', ');
+  const allergies = [...profile.allergies, ...profile.suspectedAllergies].map((id) => ALLERGENS[id]).join(', ');
   const target = allergies ? `위험 원료와 알레르기 원료(${allergies})` : '위험 원료';
   return [{
     ruleId: 'ingredients-not-visible',
@@ -137,7 +143,7 @@ function checkVisibility(label: Label, profile: PetProfile): Finding[] {
 
 export function assess(label: Label, profile: PetProfile, rules: Rule[] = RULES): Assessment {
   const findings = [
-    ...rules.filter((rule) => applies(rule, profile)).flatMap((rule) => evaluate(rule, label) ?? []),
+    ...rules.filter((rule) => applies(rule, profile)).flatMap((rule) => evaluate(forSuspected(rule, profile), label) ?? []),
     ...checkAvoided(label, profile),
     ...checkVisibility(label, profile),
   ].sort((a, b) => rank(a) - rank(b));

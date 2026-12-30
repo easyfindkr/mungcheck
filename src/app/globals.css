@@ -1,26 +1,53 @@
 @import "tailwindcss";
+@import "./fonts/pretendard/pretendard.css";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+/* 펫체크 디자인 색상. Figma 변수 "펫체크 색상"과 같다. 회색 판정은 Figma에 없어 추가했다. */
+@theme {
+  --color-paper: #f9f8f6;
+  --color-ink: #1e1e1e;
+  --color-body: #4a4641;
+  --color-muted: #5e5951;
+  --color-faint: #6f6a62;
+  --color-line: #e6e2dc;
+  --color-line-strong: #cfc8be;
+  --color-photo: #efece6;
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+  --color-ok: #4c6a57;
+  --color-ok-text: #3f5a49;
+  --color-ok-soft: #edf1ed;
+  --color-warn: #c08a3e;
+  --color-warn-text: #855a17;
+  --color-warn-soft: #f8f0e2;
+  --color-stop: #a9583f;
+  --color-stop-text: #94452e;
+  --color-stop-soft: #f6eae5;
+  --color-unknown: #8f929b;
+  --color-unknown-text: #55585f;
+  --color-unknown-soft: #ecedef;
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+  --font-sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+
+  --animate-scan: scan 1.5s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+  @keyframes scan {
+    from { transform: translateY(-88px); }
+    to { transform: translateY(320px); }
   }
 }
 
+:root {
+  color-scheme: light;
+}
+
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+@utility select-arrow {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%231E1E1E' stroke-width='1.6'%3E%3Cpath d='m1 1.5 5 5 5-5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 16px center;
 }

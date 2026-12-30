@@ -55,6 +55,7 @@ export type Label = {
 };
 
 const MAX_INGREDIENTS = 100;
+export const MAX_INGREDIENT_LENGTH = 100;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -105,14 +106,19 @@ export function parseLabel(raw: unknown): Label | null {
   if (!isRecord(raw) || !Array.isArray(raw.ingredients) || !Array.isArray(raw.nutrients)) return null;
 
   const ingredients = raw.ingredients
-    .map((item) => text(item, 100))
+    .map((item) => text(item, MAX_INGREDIENT_LENGTH))
     .filter((item): item is string => item !== null);
   const rawNutrients = raw.nutrients.filter(isRecord);
 
   let ingredientsVisibility = oneOf(VISIBILITIES, raw.ingredientsVisibility, 'not_visible');
   if (ingredients.length === 0) ingredientsVisibility = 'not_visible';
   // 목록이 잘리면 뒤쪽 원료를 확인하지 못한 것이다.
-  else if (ingredients.length > MAX_INGREDIENTS) ingredientsVisibility = 'partial';
+  else if (
+    ingredientsVisibility === 'complete' &&
+    (ingredients.length > MAX_INGREDIENTS || raw.ingredients.some((v) => typeof v === 'string' && v.trim().length > MAX_INGREDIENT_LENGTH))
+  ) {
+    ingredientsVisibility = 'partial';
+  }
   const analysisVisibility = oneOf(VISIBILITIES, raw.analysisVisibility, 'not_visible');
 
   return {

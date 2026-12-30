@@ -1,0 +1,84 @@
+import { parseProfile, type PetProfile } from './profile.ts';
+
+// 보호자가 입력한 반려견 정보. 로그인 전까지는 이 브라우저에만 저장한다.
+
+export type DogProfile = {
+  /** 모르면 null. 견종과 나이는 참고 정보에만 쓴다. */
+  breed: { id: string; name: string } | null;
+  age: number | null;
+  avoidText: string;
+} & Omit<PetProfile, 'avoidIngredients'>;
+
+export const MAX_AGE = 20;
+export const EMPTY_PROFILE: DogProfile = {
+  breed: null,
+  age: null,
+  conditions: [],
+  allergies: [],
+  suspectedAllergies: [],
+  avoidText: '',
+};
+
+export function toPetProfile({ conditions, allergies, suspectedAllergies, avoidText }: DogProfile): PetProfile {
+  return {
+    conditions,
+    allergies,
+    suspectedAllergies,
+    avoidIngredients: avoidText.split(',').map((v) => v.trim()).filter(Boolean),
+  };
+}
+
+/** 저장된 내용이 지금 형식과 맞지 않으면 빈 정보로 시작한다. */
+export function parseSaved(json: string | null): DogProfile {
+  try {
+    const raw = JSON.parse(json ?? 'null');
+    const pet = parseProfile(raw);
+    if (!pet) return EMPTY_PROFILE;
+    const { breed, age, avoidText } = raw;
+    return {
+      breed: typeof breed?.id === 'string' && typeof breed?.name === 'string' ? { id: breed.id, name: breed.name } : null,
+      age: Number.isInteger(age) && age >= 1 && age <= MAX_AGE ? age : null,
+      avoidText: typeof avoidText === 'string' ? avoidText : '',
+      conditions: pet.conditions,
+      allergies: pet.allergies,
+      suspectedAllergies: pet.suspectedAllergies,
+    };
+  } catch {
+    return EMPTY_PROFILE;
+  }
+}
+
+const KEY = 'mungcheck-profile';
+const listeners = new Set<() => void>();
+let current: DogProfile | null = null;
+
+export const profileStore = {
+  subscribe(listener: () => void) {
+    listeners.add(listener);
+    return () => {
+      listeners.delete(listener);
+    };
+  },
+  get(): DogProfile {
+    if (!current) {
+      let saved: string | null = null;
+      try {
+        saved = localStorage.getItem(KEY);
+      } catch {
+        // 저장소를 쓸 수 없으면 이번 방문 동안만 기억한다.
+      }
+      current = parseSaved(saved);
+    }
+    return current;
+  },
+  getServer: () => EMPTY_PROFILE,
+  set(next: DogProfile) {
+    current = next;
+    try {
+      localStorage.setItem(KEY, JSON.stringify(next));
+    } catch {
+      // 위와 같다.
+    }
+    listeners.forEach((listener) => listener());
+  },
+};
