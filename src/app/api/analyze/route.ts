@@ -38,6 +38,8 @@ function parseJson(value: FormDataEntryValue | null | undefined): unknown {
 export async function POST(req: NextRequest) {
   const formData = await req.formData().catch(() => null);
   const image = formData?.get('image');
+  // 브라우저가 글자가 너무 작다고 알린 사진은 확인된 결과로 쓰지 않는다(text-size.ts).
+  const smallText = formData?.get('smallText') === '1';
   const profile = parseProfile(parseJson(formData?.get('profile')));
 
   if (!(image instanceof File)) return fail('분석할 이미지가 없습니다. 다시 촬영하거나 선택해 주세요.', 400);
@@ -49,7 +51,7 @@ export async function POST(req: NextRequest) {
   if (!mimeType) return fail('이 사진 형식은 읽을 수 없습니다. JPG나 PNG 사진으로 올려 주세요.', 415);
 
   try {
-    const [{ label, agreed, readers }, rules] = await Promise.all([extractLabel({ base64: bytes.toString('base64'), mimeType }), loadRules()]);
+    const [{ label, agreed, readers }, rules] = await Promise.all([extractLabel({ base64: bytes.toString('base64'), mimeType }, !smallText), loadRules()]);
     // 두 번 읽은 결과가 다르면 다른 이용자가 볼 자료로 모으지 않는다.
     if (agreed) after(() => submitProduct(label, bytes));
     return NextResponse.json({ label, assessment: assess(label, profile, rules), readers });

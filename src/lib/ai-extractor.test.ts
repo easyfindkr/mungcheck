@@ -32,4 +32,6 @@ test('Gemini가 두 번 같게 읽으면 확인한 것으로 본다', async () =
   mock(false);
   const result = await extractLabel({ base64: 'AA==', mimeType: 'image/png' });
   assert.deepEqual([result.agreed, result.label.ingredientsVisibility], [true, 'complete']);
+  const small = await extractLabel({ base64: 'AA==', mimeType: 'image/png' }, false);
+  assert.deepEqual([small.agreed, small.label.ingredientsVisibility], [false, 'partial']);
 });

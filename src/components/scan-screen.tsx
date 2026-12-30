@@ -59,11 +59,13 @@ type Props = {
   onCancel: () => void;
   /** 같은 사진으로 다시 시도할 수 있을 때만 있다. */
   onRetry: (() => void) | null;
+  /** 글자가 작은 사진이라 멈췄다. 그대로 읽으면 확인 필요로 나온다. */
+  smallText: boolean;
   /** 앞의 결과에서 못 읽은 부분을 더 찍는 중이면 있다. */
   adding: { missing: string[]; onBack: () => void } | null;
 };
 
-export function ScanScreen({ preview, busy, error, onPhoto, onSample, onProduct, onCancel, onRetry, adding }: Props) {
+export function ScanScreen({ preview, busy, error, onPhoto, onSample, onProduct, onCancel, onRetry, smallText, adding }: Props) {
   const camera = useRef<HTMLInputElement>(null);
   const album = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
@@ -94,7 +96,7 @@ export function ScanScreen({ preview, busy, error, onPhoto, onSample, onProduct,
         <ErrorNote>
           <p>{error}</p>
           {onRetry && (
-            <button type="button" onClick={onRetry} className={`${secondary} mb-1 mt-3 w-full text-ink`}>같은 사진으로 다시 시도</button>
+            <button type="button" onClick={onRetry} className={`${secondary} mb-1 mt-3 w-full text-ink`}>{smallText ? '이대로 읽기 (확인 필요로 나옵니다)' : '같은 사진으로 다시 시도'}</button>
           )}
         </ErrorNote>
       )}
