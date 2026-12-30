@@ -34,3 +34,14 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+
+## 환경 변수
+
+Vercel에서 Production과 Preview 둘 다에 넣고, 바꾼 뒤에는 새로 배포해야 적용됩니다. 미리보기의 `/api/status`에서 적용 여부를 볼 수 있습니다.
+
+| 이름 | 용도 |
+| --- | --- |
+| `GEMINI_API_KEY` | 성분표 판독 |
+| `GROQ_API_KEY` | Gemini가 막혔을 때 쓰는 예비 판독. 없으면 건너뜀 |
+| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | 견종 목록과 스캔 기록 |
+| `GEMINI_MODEL`, `GEMINI_FALLBACK_MODELS`, `GROQ_MODEL` | 선택 사항. 판독 모델을 바꿀 때만 사용 |
