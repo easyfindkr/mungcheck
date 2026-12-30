@@ -11,6 +11,7 @@ const SUFFIX = { min: ' 이상', max: ' 이하', exact: '', unknown: '' };
 export function LabelEditor({ label, busy, onSave, onClose }: { label: Label; busy: boolean; onSave: (label: Label) => Promise<boolean>; onClose: () => void }) {
   const [draft, setDraft] = useState(() => toDraft(label));
   const [invalid, setInvalid] = useState<NutrientId[]>([]);
+  const analysisWasComplete = label.analysisVisibility === 'complete';
   const wasComplete = label.ingredientsVisibility === 'complete';
 
   const save = async (e: FormEvent) => {
@@ -62,6 +63,18 @@ export function LabelEditor({ label, busy, onSave, onClose }: { label: Label; bu
         })}
       </div>
 
+      {!analysisWasComplete && (
+        <label className="mt-2 flex min-h-11 items-center gap-3 text-[15px]">
+          <input
+            type="checkbox"
+            checked={draft.analysisComplete}
+            onChange={(e) => setDraft({ ...draft, analysisComplete: e.target.checked })}
+            className="size-5 shrink-0 accent-ink"
+          />
+          비워 둔 항목은 포장에도 없습니다
+        </label>
+      )}
+
       <label htmlFor="edit-ingredients" className="mt-3 block text-[14px] font-medium">원재료 (쉼표로 구분)</label>
       <textarea
         id="edit-ingredients"
@@ -70,6 +83,9 @@ export function LabelEditor({ label, busy, onSave, onClose }: { label: Label; bu
         onChange={(e) => setDraft({ ...draft, ingredients: e.target.value })}
         className={`${inputBox} mt-1 px-3 py-2 text-[16px] leading-relaxed`}
       />
+      {label.uncertainIngredients && (
+        <p className="mt-1 text-[14px] leading-relaxed text-muted">확실하지 않은 표기: {label.uncertainIngredients.join(', ')}. 포장에 있으면 위에 적어 주세요.</p>
+      )}
       {!wasComplete && (
         <label className="mt-1 flex min-h-11 items-center gap-3 text-[15px]">
           <input

@@ -1,20 +1,22 @@
 'use client';
 
 import Link from 'next/link';
-import { Fragment, useState } from 'react';
+import { Fragment, useRef, useState } from 'react';
 import type { Status } from '@/lib/assessment-rules';
 import { formatNutrient, NUTRIENT_NAMES, type Label, type NutrientId } from '@/lib/label';
+import { missingParts } from '@/lib/label-merge';
 import { describeConversion } from '@/lib/nutrient-conversion';
 import { UNKNOWN_PRODUCT, VET_NOTICE } from '@/lib/messages';
 import type { Assessment, Finding } from '@/lib/rule-engine';
 import { summarizeProfile, type DogProfile } from '@/lib/saved-profile';
 import { LabelEditor } from './label-editor';
 import { ShareButtons } from './share-buttons';
-import { card, ErrorNote, primary, Signal, textButton, TONE } from './ui';
+import { card, ErrorNote, primary, secondary, Signal, textButton, TONE } from './ui';
 
-export type LabelSource = 'photo' | 'sample' | 'edited' | 'history' | 'product' | 'shared';
+export type LabelSource = 'photo' | 'merged' | 'sample' | 'edited' | 'history' | 'product' | 'shared';
 const SOURCE_NOTE: Record<LabelSource, string> = {
   photo: '사진에서 읽은 값입니다. 포장과 같은지 한 번 확인해 주세요.',
+  merged: '사진 두 장에서 읽은 값을 합쳤습니다. 포장과 같은지 한 번 확인해 주세요.',
   sample: '화면을 시험하기 위한 가상 제품입니다.',
   edited: '보호자가 고친 값이 들어 있습니다.',
   history: '저장한 성분표를 지금 등록한 반려견 정보로 다시 판정했습니다.',
@@ -95,6 +97,9 @@ function Ingredients({ label, findings, editable }: { label: Label; findings: Fi
           );
         })}
       </p>
+      {label.uncertainIngredients && (
+        <p className="mt-3 text-[15px] leading-relaxed text-muted">글자가 흐려 확실하지 않은 표기: {label.uncertainIngredients.join(', ')}</p>
+      )}
       {flags.size > 0 && (
         <dl className={`mt-4 divide-y divide-line px-4 ${card}`}>
           {[...flags].map(([name, flag]) => (
@@ -106,6 +111,21 @@ function Ingredients({ label, findings, editable }: { label: Label; findings: Fi
         </dl>
       )}
     </>
+  );
+}
+
+function Recovery({ missing, onScan, onAddPhoto, onType }: { missing: string[]; onScan: () => void; onAddPhoto: () => void; onType: () => void }) {
+  return (
+    <section aria-labelledby="recovery" className={`mt-5 p-5 ${card}`}>
+      <h2 id="recovery" className="text-[17px] font-bold">아직 읽지 못한 부분이 있습니다</h2>
+      <p className="mt-1.5 text-[15px] leading-relaxed text-body">{missing.join(', ')}</p>
+      <button type="button" className={`${primary} mt-4`} onClick={onScan}>다시 스캔하기</button>
+      <button type="button" className={`${secondary} mt-2.5 w-full`} onClick={onAddPhoto}>못 읽은 부분만 더 찍기</button>
+      <button type="button" className={`${textButton} mt-2 w-full`} onClick={onType}>직접 입력하기</button>
+      <p className="mt-2 border-t border-line pt-4 text-[14px] leading-relaxed text-muted">
+        글자가 작으면 원재료명 부분만 화면에 가득 차게 찍어 주세요. 포장을 평평하게 펴고 빛이 비치지 않게 하면 더 잘 읽힙니다.
+      </p>
+    </section>
   );
 }
 
@@ -124,6 +144,8 @@ type Props = {
       onEditProfile: () => void;
       onEditLabel: (label: Label) => Promise<boolean>;
       onScan: () => void;
+      /** 못 읽은 부분을 한 장 더 찍어 지금 결과와 합친다. */
+      onAddPhoto: () => void;
     }
   // 공유받은 결과는 보기만 한다. sharedStatus는 보낸 사람이 본 판정이다.
   | { sharedStatus: Status }
@@ -133,6 +155,8 @@ export function ResultScreen(props: Props) {
   const { profile, label, source, assessment } = props;
   const own = props.sharedStatus === undefined ? props : null;
   const [editing, setEditing] = useState(false);
+  const values = useRef<HTMLElement>(null);
+  const missing = own && source !== 'sample' ? missingParts(label) : [];
   const tone = TONE[assessment.status];
   const dog = [profile.breed?.name ?? '견종 모름', profile.age === null ? '나이 모름' : `${profile.age}세`].join(' · ');
 
@@ -172,6 +196,18 @@ export function ResultScreen(props: Props) {
         )}
       </section>
 
+      {own && missing.length > 0 && (
+        <Recovery
+          missing={missing}
+          onScan={own.onScan}
+          onAddPhoto={own.onAddPhoto}
+          onType={() => {
+            setEditing(true);
+            values.current?.scrollIntoView();
+          }}
+        />
+      )}
+
       <section aria-labelledby="vet-notice" className="mt-5 rounded-xl border border-ink bg-white p-5">
         <h2 id="vet-notice" className="text-[17px] font-bold">{VET_NOTICE.title}</h2>
         <p className="mt-1.5 text-[15px] leading-relaxed text-body">{VET_NOTICE.body}</p>
@@ -179,7 +215,7 @@ export function ResultScreen(props: Props) {
 
       {own && <ShareButtons label={label} assessment={assessment} profile={profile} />}
 
-      <section className="mt-12">
+      <section ref={values} className="mt-12 scroll-mt-4">
         <div className="flex items-center justify-between">
           <h2 className="text-[20px] font-bold">추출된 성분</h2>
           {own && !editing && <button type="button" className={textButton} onClick={() => setEditing(true)}>값 고치기</button>}

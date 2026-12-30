@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { HistoryScreen } from '@/components/history-screen';
+import { MergeScreen } from '@/components/merge-screen';
 import { ProfileScreen } from '@/components/profile-screen';
 import { ResultScreen, type LabelSource } from '@/components/result-screen';
 import { ScanScreen } from '@/components/scan-screen';
@@ -9,12 +10,14 @@ import { Header, type Screen } from '@/components/ui';
 import { FALLBACK_BREEDS, loadBreeds, type Breed } from '@/lib/breeds';
 import { historyStore } from '@/lib/history-store';
 import { parseLabel, type Label } from '@/lib/label';
+import { compareLabels, missingParts } from '@/lib/label-merge';
 import type { Assessment } from '@/lib/rule-engine';
 import { profileStore, toPetProfile, watchItems, type DogProfile } from '@/lib/saved-profile';
 import { compressImage, postForResult, RetryableError } from '@/lib/scan-client';
 
 /** id는 기록에 남기는 스캔에만 있다. 샘플은 저장하지 않는다. */
 type Reading = { label: Label; source: LabelSource; id: string | null };
+type Result = Reading & { assessment: Assessment };
 
 export default function MungCheckApp() {
   const profile = useSyncExternalStore(profileStore.subscribe, profileStore.get, profileStore.getServer);
@@ -29,6 +32,8 @@ export default function MungCheckApp() {
   const [error, setError] = useState<string | null>(null);
   // 일시적 오류일 때만 남겨 두고, 사진을 다시 고르지 않아도 되게 한다.
   const [failedPhoto, setFailedPhoto] = useState<File | null>(null);
+  // 못 읽은 부분을 더 찍는 중이면 앞의 결과에 합친다. second는 합치기 전에 보호자에게 확인받을 새 사진의 결과다.
+  const [adding, setAdding] = useState<{ second: Result | null } | null>(null);
   const job = useRef<AbortController | null>(null);
 
   useEffect(() => {
@@ -54,8 +59,16 @@ export default function MungCheckApp() {
     setFailedPhoto(null);
   };
 
+  const accept = (next: Result) => {
+    setReading({ label: next.label, source: next.source, id: next.id });
+    setAssessment(next.assessment);
+    setAdding(null);
+    if (next.id) historyStore.save({ id: next.id, label: next.label, status: next.assessment.status });
+    show('result');
+  };
+
   /** 성공하면 true. 도중에 취소하거나 다른 화면으로 가면 결과를 버린다. */
-  const run = async (work: (signal: AbortSignal) => Promise<Reading & { assessment: Assessment }>, photo?: File): Promise<boolean> => {
+  const run = async (work: (signal: AbortSignal) => Promise<Result>, photo?: File, done = accept): Promise<boolean> => {
     reset();
     const controller = new AbortController();
     job.current = controller;
@@ -66,10 +79,7 @@ export default function MungCheckApp() {
     try {
       const next = await work(controller.signal);
       if (controller.signal.aborted) return false;
-      setReading({ label: next.label, source: next.source, id: next.id });
-      setAssessment(next.assessment);
-      if (next.id) historyStore.save({ id: next.id, label: next.label, status: next.assessment.status });
-      show('result');
+      done(next);
       return true;
     } catch (err) {
       if (controller.signal.aborted) return false;
@@ -86,6 +96,15 @@ export default function MungCheckApp() {
     }
   };
 
+  /** 앞의 결과와 합치기 전에 새 사진의 결과를 보여 준다. */
+  const review = (second: Result) => {
+    if (reading && !compareLabels(reading.label, second.label).useful) {
+      throw new Error('이 사진에서 새로 읽은 내용이 없습니다. 못 읽은 부분을 더 가까이 찍어 주세요.');
+    }
+    setAdding({ second });
+    window.scrollTo(0, 0);
+  };
+
   const analyzePhoto = (photo: File) =>
     run(async (signal) => {
       const body = new FormData();
@@ -93,7 +112,7 @@ export default function MungCheckApp() {
       body.append('profile', JSON.stringify(toPetProfile(profile)));
       const result = await postForResult<{ label: Label; assessment: Assessment }>('/api/analyze', { body, signal });
       return { ...result, source: 'photo', id: crypto.randomUUID() };
-    }, photo);
+    }, photo, adding ? review : accept);
 
   // AI를 호출하지 않고 이미 읽은 성분표를 판정한다.
   const assessLabel = ({ label, source, id }: Reading) =>
@@ -109,6 +128,7 @@ export default function MungCheckApp() {
     }));
 
   const go = (next: Screen) => {
+    setAdding(null);
     if (next === 'result' && !assessment) {
       if (reading) assessLabel(reading);
       return;
@@ -139,7 +159,23 @@ export default function MungCheckApp() {
           busy={busy}
         />
       )}
-      {screen === 'scan' && (
+      {screen === 'scan' && adding?.second && reading && (
+        <MergeScreen
+          first={reading.label}
+          second={adding.second.label}
+          busy={busy}
+          error={error}
+          onMerge={(label) => assessLabel({ label, source: 'merged', id: reading.id ?? crypto.randomUUID() })}
+          onUseSecond={() => adding.second && accept(adding.second)}
+          onRetake={() => {
+            reset();
+            setAdding({ second: null });
+            window.scrollTo(0, 0);
+          }}
+          onBack={() => go('result')}
+        />
+      )}
+      {screen === 'scan' && !adding?.second && (
         <ScanScreen
           preview={preview}
           busy={busy}
@@ -148,6 +184,7 @@ export default function MungCheckApp() {
           onSample={(sample) => assessLabel({ label: parseLabel(sample) ?? sample, source: 'sample', id: null })}
           onProduct={(label) => assessLabel({ label, source: 'product', id: crypto.randomUUID() })}
           onCancel={reset}
+          adding={adding && reading ? { missing: missingParts(reading.label), onBack: () => go('result') } : null}
           onRetry={failedPhoto ? () => analyzePhoto(failedPhoto) : null}
         />
       )}
@@ -161,6 +198,10 @@ export default function MungCheckApp() {
           busy={busy}
           error={error}
           onEditProfile={() => go('profile')}
+          onAddPhoto={() => {
+            go('scan');
+            setAdding({ second: null });
+          }}
           onEditLabel={(label) => assessLabel({ label, source: 'edited', id: reading.id })}
           onScan={() => go('scan')}
         />

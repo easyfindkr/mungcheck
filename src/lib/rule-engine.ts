@@ -51,6 +51,8 @@ function termsEntry(name: string, terms: string[]): IngredientEntry {
   return { name, match: new RegExp(patterns.join('|')) };
 }
 
+const UNCERTAIN_DETAIL = '글자가 흐려 읽을 때마다 결과가 달랐습니다. 포장에서 직접 확인하거나 더 가까이 찍어 주세요.';
+
 type MatchResult = 'found' | 'unclear' | 'none';
 
 function matchIngredient(raw: string, entry: IngredientEntry): MatchResult {
@@ -104,7 +106,7 @@ function evaluate(rule: Rule, label: Label): Finding | null {
   }
 
   const entry: IngredientEntry = check.kind === 'ingredient' ? INGREDIENTS[check.ingredient] : termsEntry(check.name, check.terms);
-  const matched = (result: MatchResult) => label.ingredients.filter((raw) => matchIngredient(raw, entry) === result);
+  const matched = (result: MatchResult, names = label.ingredients) => names.filter((raw) => matchIngredient(raw, entry) === result);
 
   const found = matched('found');
   if (found.length > 0) {
@@ -120,16 +122,25 @@ function evaluate(rule: Rule, label: Label): Finding | null {
       ingredients: unclear,
     };
   }
+  const uncertain = matched('found', label.uncertainIngredients);
+  if (uncertain.length > 0) {
+    return { ruleId: rule.id, status: 'gray', title: `${entry.name} 포함 여부가 불분명함`, detail: UNCERTAIN_DETAIL, ingredients: uncertain };
+  }
   return null;
 }
 
 function checkAvoided(label: Label, profile: PetProfile): Finding[] {
-  return profile.avoidIngredients.flatMap((avoid) => {
-    const ingredients = label.ingredients.filter((raw) => normalize(raw).includes(normalize(avoid)));
+  return profile.avoidIngredients.flatMap((avoid): Finding[] => {
+    const contains = (names: string[] = []) => names.filter((raw) => normalize(raw).includes(normalize(avoid)));
+    const ingredients = contains(label.ingredients);
+    const uncertain = contains(label.uncertainIngredients);
+    if (ingredients.length === 0 && uncertain.length > 0) {
+      return [{ ruleId: 'avoid-ingredient', status: 'gray', title: `피하고 싶은 원료 ${avoid} 포함 여부가 불분명함`, detail: UNCERTAIN_DETAIL, ingredients: uncertain }];
+    }
     if (ingredients.length === 0) return [];
     return [{
       ruleId: 'avoid-ingredient',
-      status: 'amber' as const,
+      status: 'amber',
       title: `피하고 싶은 원료 ${avoid} 포함`,
       detail: '보호자가 등록한 기피 원료입니다.',
       ingredients,
@@ -144,8 +155,8 @@ function checkVisibility(label: Label, profile: PetProfile): Finding[] {
   return [{
     ruleId: 'ingredients-not-visible',
     status: 'gray',
-    title: label.ingredientsVisibility === 'partial' ? '원재료명이 일부만 보임' : '원재료명을 읽지 못함',
-    detail: `${target}가 들어 있는지 끝까지 확인하지 못했습니다. 원재료명 전체가 보이도록 다시 찍어 주세요.`,
+    title: label.ingredientsVisibility === 'partial' ? '원재료명을 끝까지 읽지 못함' : '원재료명을 읽지 못함',
+    detail: `${target}가 들어 있는지 끝까지 확인하지 못했습니다. 원재료명이 처음부터 끝까지 크게 보이도록 다시 찍어 주세요.`,
     ingredients: [],
   }];
 }

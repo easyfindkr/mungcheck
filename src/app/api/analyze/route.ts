@@ -49,8 +49,9 @@ export async function POST(req: NextRequest) {
   if (!mimeType) return fail('이 사진 형식은 읽을 수 없습니다. JPG나 PNG 사진으로 올려 주세요.', 415);
 
   try {
-    const [label, rules] = await Promise.all([extractLabel({ base64: bytes.toString('base64'), mimeType }), loadRules()]);
-    after(() => submitProduct(label, bytes));
+    const [{ label, agreed }, rules] = await Promise.all([extractLabel({ base64: bytes.toString('base64'), mimeType }), loadRules()]);
+    // 두 번 읽은 결과가 다르면 다른 이용자가 볼 자료로 모으지 않는다.
+    if (agreed) after(() => submitProduct(label, bytes));
     return NextResponse.json({ label, assessment: assess(label, profile, rules) });
   } catch (err) {
     console.error('Label extraction failed:', err);

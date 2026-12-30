@@ -16,6 +16,8 @@ export type LabelDraft = {
   ingredients: string;
   /** 원재료명을 끝까지 적었는지 보호자가 확인함 */
   ingredientsComplete: boolean;
+  /** 비워 둔 항목은 포장에도 없다고 보호자가 확인함 */
+  analysisComplete: boolean;
 };
 
 // 포장에 흔히 적는 방식. 읽은 값에 이상, 이하가 있으면 그쪽을 따른다.
@@ -43,6 +45,7 @@ export function toDraft(label: Label): LabelDraft {
     nutrients: Object.fromEntries(label.nutrients.map((n) => [n.id, n.value === null ? '' : String(n.value)])) as LabelDraft['nutrients'],
     ingredients: label.ingredients.join(', '),
     ingredientsComplete: label.ingredientsVisibility === 'complete',
+    analysisComplete: label.analysisVisibility === 'complete',
   };
 }
 
@@ -78,7 +81,8 @@ export function applyDraft(label: Label, draft: LabelDraft): EditResult {
 
   const nutrients = label.nutrients.map((n): Nutrient => {
     const raw = draft.nutrients[n.id];
-    if (raw.trim() === before.nutrients[n.id]) return n;
+    const confirmedBlank = draft.analysisComplete && !before.analysisComplete && !raw.trim();
+    if (raw.trim() === before.nutrients[n.id] && !confirmedBlank) return n;
     if (!raw.trim()) return { id: n.id, state: 'not_declared', value: null, unit: null, qualifier: 'unknown', evidence: null };
 
     const { unit, qualifier } = editBasis(n);
@@ -94,10 +98,13 @@ export function applyDraft(label: Label, draft: LabelDraft): EditResult {
 
   const ingredients = draft.ingredients.trim() === before.ingredients.trim() ? label.ingredients : splitIngredients(draft.ingredients);
   const unfinished = label.ingredientsVisibility === 'complete' ? 'partial' : label.ingredientsVisibility;
+  const checked = draft.ingredientsComplete && (!before.ingredientsComplete || ingredients !== label.ingredients);
   const next = parseLabel({
     ...label,
     productName: draft.productName,
     ingredients,
+    uncertainIngredients: checked ? [] : label.uncertainIngredients,
+    analysisVisibility: draft.analysisComplete ? 'complete' : label.analysisVisibility,
     // 직접 적은 원재료가 있는데 끝까지 적었다고 확인하지 않았으면 일부만 본 것이다.
     ingredientsVisibility: draft.ingredientsComplete ? 'complete' : ingredients.length > 0 ? 'partial' : unfinished,
     nutrients,

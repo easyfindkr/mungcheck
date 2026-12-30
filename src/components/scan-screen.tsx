@@ -4,7 +4,7 @@ import { useRef, useState, type ChangeEvent } from 'react';
 import type { Label } from '@/lib/label';
 import { SAMPLES } from '@/lib/samples';
 import { ProductSearch } from './product-search';
-import { card, ErrorNote, focus, PageTitle, primary, secondary } from './ui';
+import { card, ErrorNote, focus, PageTitle, primary, secondary, textButton } from './ui';
 
 const ART_ROWS = [['조단백', '9%'], ['조지방', '1.8%'], ['나트륨', '0.12%'], ['수분', '15%']];
 
@@ -59,9 +59,11 @@ type Props = {
   onCancel: () => void;
   /** 같은 사진으로 다시 시도할 수 있을 때만 있다. */
   onRetry: (() => void) | null;
+  /** 앞의 결과에서 못 읽은 부분을 더 찍는 중이면 있다. */
+  adding: { missing: string[]; onBack: () => void } | null;
 };
 
-export function ScanScreen({ preview, busy, error, onPhoto, onSample, onProduct, onCancel, onRetry }: Props) {
+export function ScanScreen({ preview, busy, error, onPhoto, onSample, onProduct, onCancel, onRetry, adding }: Props) {
   const camera = useRef<HTMLInputElement>(null);
   const album = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
@@ -75,11 +77,18 @@ export function ScanScreen({ preview, busy, error, onPhoto, onSample, onProduct,
 
   return (
     <main className="pb-12">
-      <PageTitle description="등록성분과 원재료명이 한 장에 들어오면 가장 정확합니다.">
-        포장 뒷면을
-        <br />
-        찍어 주세요
-      </PageTitle>
+      {adding ? (
+        <PageTitle description={`못 읽은 것: ${adding.missing.join(', ')}. 같은 제품에서 그 부분만 화면에 가득 차게 찍어 주세요.`}>
+          못 읽은 부분을
+          <br />더 찍어 주세요
+        </PageTitle>
+      ) : (
+        <PageTitle description="등록성분과 원재료명이 한 장에 들어오면 가장 정확합니다. 글자가 작으면 가까이 찍어 주세요.">
+          포장 뒷면을
+          <br />
+          찍어 주세요
+        </PageTitle>
+      )}
 
       {error && (
         <ErrorNote>
@@ -118,28 +127,34 @@ export function ScanScreen({ preview, busy, error, onPhoto, onSample, onProduct,
         <p className="mt-4 text-[14px] leading-relaxed text-faint">사진은 성분 분석을 위해 외부 AI 서비스(Google, Groq)로 전송됩니다. 멍체크는 원본 사진을 저장하지 않으며, 전송된 사진은 해당 서비스의 정책에 따라 서비스 개선에 쓰일 수 있습니다. 읽은 제품명과 성분은 반려견 정보 없이 제품 자료로 모읍니다.</p>
       </div>
 
-      <ProductSearch busy={busy} onUse={onProduct} onPhoto={() => camera.current?.click()} />
+      {adding ? (
+        <button type="button" className={`${textButton} mt-6 w-full`} onClick={adding.onBack}>앞의 결과로 돌아가기</button>
+      ) : (
+        <>
+          <ProductSearch busy={busy} onUse={onProduct} onPhoto={() => camera.current?.click()} />
 
-      <h2 className="mt-12 text-[19px] font-bold">샘플 성분표로 바로 테스트하기</h2>
-      <div className="mt-4 divide-y divide-line border-y border-line">
-        {SAMPLES.map((sample) => (
-          <button
-            key={sample.title}
-            type="button"
-            onClick={() => onSample(sample.label)}
-            disabled={busy}
-            className={`flex min-h-[76px] w-full items-center justify-between gap-4 py-4 text-left ${focus}`}
-          >
-            <span>
-              <span className="block text-[17px] font-semibold">{sample.title}</span>
-              <span className="mt-0.5 block text-[14px] text-faint">{sample.description}</span>
-            </span>
-            <svg width="20" height="12" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true" className="shrink-0">
-              <path d="M0 6h18M13 1l5 5-5 5" />
-            </svg>
-          </button>
-        ))}
-      </div>
+          <h2 className="mt-12 text-[19px] font-bold">샘플 성분표로 바로 테스트하기</h2>
+          <div className="mt-4 divide-y divide-line border-y border-line">
+            {SAMPLES.map((sample) => (
+              <button
+                key={sample.title}
+                type="button"
+                onClick={() => onSample(sample.label)}
+                disabled={busy}
+                className={`flex min-h-[76px] w-full items-center justify-between gap-4 py-4 text-left ${focus}`}
+              >
+                <span>
+                  <span className="block text-[17px] font-semibold">{sample.title}</span>
+                  <span className="mt-0.5 block text-[14px] text-faint">{sample.description}</span>
+                </span>
+                <svg width="20" height="12" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true" className="shrink-0">
+                  <path d="M0 6h18M13 1l5 5-5 5" />
+                </svg>
+              </button>
+            ))}
+          </div>
+        </>
+      )}
     </main>
   );
 }

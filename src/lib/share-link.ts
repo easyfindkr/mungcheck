@@ -35,18 +35,20 @@ function pack({ label, profile, status }: SharedResult): unknown[] {
     profile.suspectedAllergies,
     profile.avoidIngredients,
     profile.otherConditions,
+    ...(label.uncertainIngredients ? [label.uncertainIngredients] : []),
   ];
 }
 
 function unpack(raw: unknown): SharedResult | null {
   if (!Array.isArray(raw) || raw[0] !== VERSION) return null;
-  const [, status, productName, ingredientsVisibility, analysisVisibility, ingredients, nutrients, conditions, allergies, suspectedAllergies, avoidIngredients, otherConditions] = raw;
+  const [, status, productName, ingredientsVisibility, analysisVisibility, ingredients, nutrients, conditions, allergies, suspectedAllergies, avoidIngredients, otherConditions, uncertainIngredients] = raw;
   if (!Array.isArray(nutrients)) return null;
   const label = parseLabel({
     productName,
     ingredientsVisibility: VISIBILITIES[ingredientsVisibility],
     analysisVisibility: VISIBILITIES[analysisVisibility],
     ingredients,
+    uncertainIngredients,
     nutrients: nutrients.filter(Array.isArray).map(([id, state, value, unit, qualifier, evidence]) => {
       const nutrient = { id: NUTRIENT_IDS[id], state: NUTRIENT_STATES[state], value, unit, qualifier: QUALIFIERS[qualifier] ?? 'unknown', evidence: null };
       return { ...nutrient, evidence: evidence ?? (nutrient.state === 'declared' ? formatNutrient(nutrient) : null) };

@@ -51,6 +51,8 @@ export type Label = {
   ingredientsVisibility: Visibility;
   analysisVisibility: Visibility;
   ingredients: string[];
+  /** 두 번 읽은 결과가 달라 확실하지 않은 원재료 표기. 있을 때만 넣는다. */
+  uncertainIngredients?: string[];
   nutrients: Nutrient[];
 };
 
@@ -108,6 +110,9 @@ export function parseLabel(raw: unknown): Label | null {
   const ingredients = raw.ingredients
     .map((item) => text(item, MAX_INGREDIENT_LENGTH))
     .filter((item): item is string => item !== null);
+  const uncertain = (Array.isArray(raw.uncertainIngredients) ? raw.uncertainIngredients : [])
+    .map((item) => text(item, MAX_INGREDIENT_LENGTH))
+    .filter((item): item is string => item !== null);
   const rawNutrients = raw.nutrients.filter(isRecord);
 
   let ingredientsVisibility = oneOf(VISIBILITIES, raw.ingredientsVisibility, 'not_visible');
@@ -126,6 +131,7 @@ export function parseLabel(raw: unknown): Label | null {
     ingredientsVisibility,
     analysisVisibility,
     ingredients: [...new Set(ingredients)].slice(0, MAX_INGREDIENTS),
+    ...(uncertain.length > 0 && { uncertainIngredients: [...new Set(uncertain)].slice(0, MAX_INGREDIENTS) }),
     nutrients: NUTRIENT_IDS.map((id) =>
       parseNutrient(id, rawNutrients.find((n) => n.id === id), analysisVisibility)
     ),

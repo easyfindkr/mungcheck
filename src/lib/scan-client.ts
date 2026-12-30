@@ -16,8 +16,8 @@ export async function postForResult<T>(url: string, init: RequestInit): Promise<
   throw res.status >= 500 || res.ok ? new RetryableError(message) : new Error(message);
 }
 
-/** 휴대폰 사진이 Vercel의 4.5MB 제한에 걸리지 않도록 줄인다. */
-export async function compressImage(file: File, maxSize = 1600, quality = 0.8): Promise<File> {
+/** 휴대폰 사진이 Vercel의 4.5MB 제한에 걸리지 않도록 줄인다. 작은 글자가 뭉개지지 않게 필요한 만큼만 줄인다. */
+export async function compressImage(file: File, maxSize = 2400, quality = 0.85): Promise<File> {
   return new Promise((resolve) => {
     const img = new Image();
     const url = URL.createObjectURL(file);
