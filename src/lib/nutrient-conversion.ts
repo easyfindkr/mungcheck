@@ -6,8 +6,11 @@ import type { NutrientLimit } from './assessment-rules.ts';
 const round = (n: number) => Number(n.toFixed(6));
 const unitOf = (n: Nutrient) => (n.unit ?? '').normalize('NFKC').toLowerCase().replace(/\s+/g, '').replace('/1kg', '/kg');
 
+/** 이미 수분을 뺀 값으로 표기했으면 다시 환산할 수 없다. */
+export const isDryMatter = (n: Nutrient) => /건물|dry ?matter|\bdm\b/i.test(n.evidence ?? '');
+
 function toPercent(n: Nutrient): number | null {
-  if (n.value === null || /건물|dry ?matter|\bdm\b/i.test(n.evidence ?? '')) return null;
+  if (n.value === null || isDryMatter(n)) return null;
   const divisor = { '%': 1, 'g/100g': 1, 'mg/100g': 1000, 'g/kg': 10, 'mg/kg': 10000, ppm: 10000 }[unitOf(n)];
   return divisor ? n.value / divisor : null;
 }

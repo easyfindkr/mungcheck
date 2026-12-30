@@ -81,13 +81,19 @@ const SCREENS: [Screen, string][] = [
   ['history', '기록'],
 ];
 
+export function Brand() {
+  return (
+    <span className="flex items-center gap-2.5 text-[18px] font-bold">
+      <Signal status="all" size={6} />
+      멍체크
+    </span>
+  );
+}
+
 export function Header({ screen, go, canResult }: { screen: Screen; go: (screen: Screen) => void; canResult: boolean }) {
   return (
     <header className="flex items-center justify-between pb-10 pt-6">
-      <span className="flex items-center gap-2.5 text-[18px] font-bold">
-        <Signal status="all" size={6} />
-        멍체크
-      </span>
+      <Brand />
       <nav aria-label="화면" className="flex gap-4">
         {SCREENS.map(([id, name]) => (
           <button

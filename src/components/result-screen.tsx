@@ -1,22 +1,24 @@
 'use client';
 
+import Link from 'next/link';
 import { Fragment, useState } from 'react';
+import type { Status } from '@/lib/assessment-rules';
 import { formatNutrient, NUTRIENT_NAMES, type Label, type NutrientId } from '@/lib/label';
 import { describeConversion } from '@/lib/nutrient-conversion';
 import { UNKNOWN_PRODUCT, VET_NOTICE } from '@/lib/messages';
 import type { Assessment, Finding } from '@/lib/rule-engine';
 import { summarizeProfile, type DogProfile } from '@/lib/saved-profile';
-import { shareText } from '@/lib/share-text';
 import { LabelEditor } from './label-editor';
 import { ShareButtons } from './share-buttons';
 import { card, ErrorNote, primary, Signal, textButton, TONE } from './ui';
 
-export type LabelSource = 'photo' | 'sample' | 'edited' | 'history';
+export type LabelSource = 'photo' | 'sample' | 'edited' | 'history' | 'shared';
 const SOURCE_NOTE: Record<LabelSource, string> = {
   photo: '사진에서 읽은 값입니다. 포장과 같은지 한 번 확인해 주세요.',
   sample: '화면을 시험하기 위한 가상 제품입니다.',
   edited: '보호자가 고친 값이 들어 있습니다.',
   history: '저장한 성분표를 지금 등록한 반려견 정보로 다시 판정했습니다.',
+  shared: '보낸 분이 확인한 성분표입니다.',
 };
 
 // 표기가 없어도 늘 보여 주는 항목
@@ -71,7 +73,7 @@ function LabelTable({ label }: { label: Label }) {
   );
 }
 
-function Ingredients({ label, findings }: { label: Label; findings: Finding[] }) {
+function Ingredients({ label, findings, editable }: { label: Label; findings: Finding[]; editable: boolean }) {
   // 판정 근거는 중요한 순서로 정렬되어 있으므로 처음 나온 것을 쓴다.
   const flags = new Map<string, Finding>();
   for (const finding of findings) {
@@ -81,7 +83,7 @@ function Ingredients({ label, findings }: { label: Label; findings: Finding[] })
     <>
       <h3 className="mt-8 text-[17px] font-bold">원재료</h3>
       <p className="mt-3 text-[16px] leading-[2]">
-        {label.ingredients.length === 0 && '읽은 원재료가 없습니다. 원재료명이 보이게 다시 찍거나 값 고치기에서 적어 주세요.'}
+        {label.ingredients.length === 0 && `읽은 원재료가 없습니다. ${editable ? '원재료명이 보이게 다시 찍거나 값 고치기에서 적어 주세요.' : '포장에서 직접 확인해 주세요.'}`}
         {label.ingredients.map((name, i) => {
           const flag = flags.get(name);
           return (
@@ -111,14 +113,22 @@ type Props = {
   label: Label;
   source: LabelSource;
   assessment: Assessment;
-  busy: boolean;
-  error: string | null;
-  onEditProfile: () => void;
-  onEditLabel: (label: Label) => Promise<boolean>;
-  onScan: () => void;
-};
+} & (
+  | {
+      sharedStatus?: undefined;
+      busy: boolean;
+      error: string | null;
+      onEditProfile: () => void;
+      onEditLabel: (label: Label) => Promise<boolean>;
+      onScan: () => void;
+    }
+  // 공유받은 결과는 보기만 한다. sharedStatus는 보낸 사람이 본 판정이다.
+  | { sharedStatus: Status }
+);
 
-export function ResultScreen({ profile, label, source, assessment, busy, error, onEditProfile, onEditLabel, onScan }: Props) {
+export function ResultScreen(props: Props) {
+  const { profile, label, source, assessment } = props;
+  const own = props.sharedStatus === undefined ? props : null;
   const [editing, setEditing] = useState(false);
   const tone = TONE[assessment.status];
   const dog = [profile.breed?.name ?? '견종 모름', profile.age === null ? '나이 모름' : `${profile.age}세`].join(' · ');
@@ -127,11 +137,18 @@ export function ResultScreen({ profile, label, source, assessment, busy, error, 
     <main className="pb-14">
       <section className="flex items-start justify-between gap-4 border-b border-line pb-5">
         <div>
-          <p className="text-[17px] font-bold">{dog}</p>
-          <p className="mt-1 text-[15px] leading-relaxed text-muted">{summarizeProfile(profile) || '등록한 질환이나 알레르기 없음'}</p>
+          <p className="text-[17px] font-bold">{own ? dog : '공유받은 결과'}</p>
+          <p className="mt-1 text-[15px] leading-relaxed text-muted">{own ? '' : '판정 조건: '}{summarizeProfile(profile) || '등록한 질환이나 알레르기 없음'}</p>
+          {!own && <p className="mt-1 text-[14px] leading-relaxed text-faint">이 조건의 반려견에게 맞춘 결과입니다. 다른 반려견에게는 결과가 다를 수 있습니다.</p>}
         </div>
-        <button type="button" className={`${textButton} -mt-2.5`} onClick={onEditProfile}>수정</button>
+        {own && <button type="button" className={`${textButton} -mt-2.5`} onClick={own.onEditProfile}>수정</button>}
       </section>
+
+      {!own && props.sharedStatus !== assessment.status && (
+        <p role="status" className="mt-5 rounded-lg bg-warn-soft px-4 py-3 text-[15px] leading-relaxed text-warn-text">
+          공유한 뒤 판독 기준이 바뀌어 지금 기준으로 다시 판정했습니다. 공유할 때는 {TONE[props.sharedStatus!].label}였습니다.
+        </p>
+      )}
 
       <section aria-live="polite" className={`-mx-5 mt-5 px-5 py-8 min-[480px]:mx-0 min-[480px]:rounded-xl ${tone.soft}`}>
         <div className="flex items-center gap-6">
@@ -156,26 +173,30 @@ export function ResultScreen({ profile, label, source, assessment, busy, error, 
         <p className="mt-1.5 text-[15px] leading-relaxed text-body">{VET_NOTICE.body}</p>
       </section>
 
-      <ShareButtons key={`${assessment.status}-${label.productName}`} text={shareText(label, assessment, profile, window.location.origin)} />
+      {own && <ShareButtons label={label} assessment={assessment} profile={profile} />}
 
       <section className="mt-12">
         <div className="flex items-center justify-between">
           <h2 className="text-[20px] font-bold">추출된 성분</h2>
-          {!editing && <button type="button" className={textButton} onClick={() => setEditing(true)}>값 고치기</button>}
+          {own && !editing && <button type="button" className={textButton} onClick={() => setEditing(true)}>값 고치기</button>}
         </div>
-        {error && <ErrorNote>{error}</ErrorNote>}
-        {editing ? (
-          <LabelEditor label={label} busy={busy} onSave={onEditLabel} onClose={() => setEditing(false)} />
+        {own?.error && <ErrorNote>{own.error}</ErrorNote>}
+        {own && editing ? (
+          <LabelEditor label={label} busy={own.busy} onSave={own.onEditLabel} onClose={() => setEditing(false)} />
         ) : (
           <>
             <p className="mt-1 text-[15px] leading-relaxed text-muted">{SOURCE_NOTE[source]}</p>
             <LabelTable label={label} />
-            <Ingredients label={label} findings={assessment.findings} />
+            <Ingredients label={label} findings={assessment.findings} editable={own !== null} />
           </>
         )}
       </section>
 
-      <button type="button" className={`${primary} mt-14`} onClick={onScan}>다른 제품 스캔하기</button>
+      {own ? (
+        <button type="button" className={`${primary} mt-14`} onClick={own.onScan}>다른 제품 스캔하기</button>
+      ) : (
+        <Link href="/" className={`${primary} mt-14 flex items-center justify-center`}>내 반려견 간식 확인하기</Link>
+      )}
       <p className="mt-8 border-t border-line pt-5 text-[14px] leading-relaxed text-faint">
         공개 자료를 바탕으로 한 판독 기준이며, 아직 수의학 검수를 받지 않았습니다.
       </p>
