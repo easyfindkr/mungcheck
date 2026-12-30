@@ -3,7 +3,7 @@ import test from 'node:test';
 import { BUILT_IN_RULES } from './assessment-rules.ts';
 import { parseLabel } from './label.ts';
 import { parseCandidate } from './product-cache.ts';
-import { parseOffer, recommend, type Candidate } from './recommendation.ts';
+import { disclosures, parseOffer, recommend, type Candidate } from './recommendation.ts';
 
 const none = { conditions: [], otherConditions: [], allergies: [], suspectedAllergies: [], avoidIngredients: [] };
 const label = (productName: string, ingredients: string[], extra = {}) =>
@@ -45,4 +45,12 @@ test('구매 링크는 https 주소와 판매처가 모두 있을 때만 쓴다'
   const product = { id: 'a', label: scanned, last_seen_at: '2026-12-02T00:00:00Z', changed_at: null };
   assert.equal(parseCandidate({ seller: null, purchase_url: null, affiliate: true, product })?.offer, null);
   assert.equal(parseCandidate({ seller: null, purchase_url: null, affiliate: true, product: null }), null);
+});
+
+test('수수료를 받는 링크가 있을 때만 제휴 프로그램에 맞는 문구를 보여 준다', () => {
+  const offer = (url: string, affiliate = true) => ({ seller: '가게', url, affiliate });
+  assert.deepEqual(disclosures([null, offer('https://link.coupang.com/a/x', false)]), []);
+  assert.deepEqual(disclosures([offer('https://link.coupang.com/a/x'), offer('https://link.coupang.com/a/y')]).map((t) => t.includes('쿠팡 파트너스')), [true]);
+  assert.match(disclosures([offer('https://naver.me/x')])[0], /네이버 쇼핑 커넥트/);
+  assert.match(disclosures([offer('https://notcoupang.com/x')])[0], /멍체크가 수수료를/);
 });

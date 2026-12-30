@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import type { Label } from '@/lib/label';
-import type { Recommendations } from '@/lib/recommendation';
+import { disclosures, type Recommendations } from '@/lib/recommendation';
 import { toPetProfile, type DogProfile } from '@/lib/saved-profile';
 import { postForResult } from '@/lib/scan-client';
 import { card, focus } from './ui';
@@ -28,10 +28,14 @@ export function Recommended({ label, profile }: { label: Label; profile: DogProf
   const result = loaded?.request === request ? loaded.result : null;
   if (!result?.available) return null;
   const { products, example } = result;
+  const notices = disclosures(products.map((p) => p.offer));
 
   return (
     <section aria-labelledby="recommended" className="mt-10">
       <h2 id="recommended" className="text-[20px] font-bold">대신 살펴볼 제품</h2>
+      {notices.length > 0 && (
+        <p className="mt-2 text-[15px] font-semibold leading-relaxed text-ink">[광고] {notices.join(' ')} 수수료는 추천 순서에 영향을 주지 않습니다.</p>
+      )}
       {example && (
         <p className="mt-3 rounded-lg bg-unknown-soft px-4 py-3 text-[15px] leading-relaxed text-unknown-text">
           화면을 확인하기 위한 예시입니다. 실제로 파는 제품이 아니며 공개 사이트에는 나오지 않습니다.
@@ -44,9 +48,6 @@ export function Recommended({ label, profile }: { label: Label; profile: DogProf
           <p className="mt-2 text-[15px] leading-relaxed text-body">
             같은 기준으로 판정해 확인된 주의사항이 없는 제품만 골랐습니다. 받은 포장의 성분이 같은지 먹이기 전에 확인해 주세요.
           </p>
-          {products.some((p) => p.offer?.affiliate) && (
-            <p className="mt-2 text-[15px] font-semibold leading-relaxed text-ink">광고 · 아래 링크로 구매하면 멍체크가 수수료를 받습니다. 추천 순서에는 영향을 주지 않습니다.</p>
-          )}
           <ul className="mt-4 space-y-3">
             {products.map(({ id, label: { productName, ingredients }, lastSeenAt, offer }) => (
               <li key={id} className={`p-5 ${card}`}>
