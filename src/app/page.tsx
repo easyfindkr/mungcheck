@@ -1,8 +1,9 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from 'react';
 import { HistoryScreen } from '@/components/history-screen';
+import { InstallHelp } from '@/components/install-help';
 import { MergeScreen } from '@/components/merge-screen';
 import { ProfileScreen } from '@/components/profile-screen';
 import { ResultScreen, type LabelSource } from '@/components/result-screen';
@@ -21,6 +22,11 @@ import { compressImage, LimitError, postForResult, RetryableError, SmallTextErro
 /** id는 기록에 남기는 스캔에만 있다. 샘플은 저장하지 않는다. */
 type Reading = { label: Label; source: LabelSource; id: string | null };
 type Result = Reading & { assessment: Assessment };
+
+/** 홈 화면에 추가한 앱에서 뒤로 가기를 누르면 앱이 닫히지 않고 앞의 화면으로 가게 한다. */
+function remember(screen: Screen) {
+  if ((window.history.state?.screen ?? 'profile') !== screen) window.history.pushState({ screen }, '');
+}
 
 export default function MungCheckApp() {
   const profile = useSyncExternalStore(profileStore.subscribe, profileStore.get, profileStore.getServer);
@@ -44,13 +50,18 @@ export default function MungCheckApp() {
   useEffect(() => {
     loadBreeds().then(setBreeds, () => {});
     // 로그인 화면에서 돌아오면 로그인 버튼이 있던 기록 화면을 연다.
-    accountStore.start().then((returned) => returned && setScreen('history'), () => {});
+    accountStore.start().then((returned) => {
+      if (!returned) return;
+      remember('history');
+      setScreen('history');
+    }, () => {});
     return () => job.current?.abort();
   }, []);
 
   const watch = watchItems(profile, breeds.find((b) => b.id === profile.breed?.id)?.default_conditions ?? []);
 
   const show = (next: Screen) => {
+    remember(next);
     setScreen(next);
     window.scrollTo(0, 0);
   };
@@ -152,6 +163,20 @@ export default function MungCheckApp() {
     show(next);
   };
 
+  const back = useEffectEvent((event: PopStateEvent) => {
+    const previous: Screen = event.state?.screen ?? 'profile';
+    if (previous === 'result' && !reading) {
+      // 새로 고친 뒤라 보여 줄 결과가 없다. 기록을 바꿔 두어야 다음 뒤로 가기가 막히지 않는다.
+      window.history.replaceState({ screen: 'scan' }, '');
+      go('scan');
+    } else go(previous);
+  });
+  useEffect(() => {
+    const listener = (event: PopStateEvent) => back(event);
+    window.addEventListener('popstate', listener);
+    return () => window.removeEventListener('popstate', listener);
+  }, []);
+
   const changeProfile = (next: DogProfile) => {
     // 판정 요청이 끝나기 전에 바꾸면 이전 프로필의 결과가 나오지 않게 멈춘다.
     reset();
@@ -235,6 +260,7 @@ export default function MungCheckApp() {
         />
       )}
       <footer className="pb-8 text-center">
+        <InstallHelp />
         <Link href="/privacy" className={`inline-flex min-h-11 items-center text-[13px] text-faint underline underline-offset-4 ${focus}`}>개인정보 처리방침</Link>
       </footer>
     </div>
