@@ -261,7 +261,11 @@ export default function MungCheckApp() {
       )}
       <footer className="pb-8 text-center">
         <InstallHelp />
-        <Link href="/privacy" className={`inline-flex min-h-11 items-center text-[13px] text-faint underline underline-offset-4 ${focus}`}>개인정보 처리방침</Link>
+        <p className="flex items-center justify-center gap-2 text-[13px] text-faint">
+          <Link href="/privacy" className={`inline-flex min-h-11 items-center underline underline-offset-4 ${focus}`}>개인정보 처리방침</Link>
+          <span aria-hidden="true">·</span>
+          <span>service by 얌얌체크</span>
+        </p>
       </footer>
     </div>
   );

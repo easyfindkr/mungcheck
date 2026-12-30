@@ -1,4 +1,5 @@
 import Image from 'next/image';
+import Link from 'next/link';
 import logo from './logo.png';
 import type { ReactNode } from 'react';
 import type { Status } from '@/lib/assessment-rules';
@@ -83,25 +84,36 @@ const SCREENS: [Screen, string][] = [
   ['history', '기록'],
 ];
 
-/** 서비스 로고. 작은 크기에서도 알아보게 얼굴만 크게 잘랐다. 앱 아이콘은 public/icons와 src/app에 있다. */
-function DogIcon() {
-  return <Image src={logo} alt="" width={32} height={32} unoptimized className="shrink-0" />;
+/** 서비스 로고와 이름. nameFromSm이면 좁은 화면에서 이름을 숨기고 화면 낭독기에만 읽어 준다. */
+function BrandMark({ nameFromSm }: { nameFromSm?: boolean }) {
+  return (
+    <>
+      {/* 작은 크기에서도 알아보게 얼굴만 크게 잘랐다. 앱 아이콘은 public/icons와 src/app에 있다. */}
+      <Image src={logo} alt="" width={36} height={36} unoptimized className="shrink-0" />
+      <span className={nameFromSm ? 'sr-only sm:not-sr-only' : undefined}>얌얌체크</span>
+    </>
+  );
 }
+const brand = `inline-flex min-h-11 min-w-11 items-center gap-2 rounded-lg text-[18px] font-bold ${focus}`;
 
+/** 메뉴가 없는 화면(공유 결과, 개인정보 처리방침)의 머리글 */
 export function Brand() {
   return (
-    <span className="flex items-center gap-2 text-[18px] font-bold">
-      <DogIcon />
-      얌얌체크
-    </span>
+    <Link href="/" className={brand}>
+      <BrandMark />
+      <span className="sr-only">첫 화면으로</span>
+    </Link>
   );
 }
 
 export function Header({ screen, go, canResult }: { screen: Screen; go: (screen: Screen) => void; canResult: boolean }) {
   return (
     <header className="flex items-center justify-between pb-10 pt-6">
-      <Brand />
-      <nav aria-label="화면" className="flex gap-4">
+      <button type="button" onClick={() => go('profile')} className={brand}>
+        <BrandMark nameFromSm />
+        <span className="sr-only">첫 화면으로</span>
+      </button>
+      <nav aria-label="화면" className="flex gap-5 sm:gap-4">
         {SCREENS.map(([id, name]) => (
           <button
             key={id}
