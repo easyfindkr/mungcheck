@@ -14,7 +14,6 @@ const FIRST = 3;
 /** 견종과 나이에 맞춰 진단받은 질환을 묻는다. "있어요"라고 답한 질환만 판정에 쓴다. */
 export function DiseaseQuestions({ profile, onAnswer }: { profile: DogProfile; onAnswer: (id: DiseaseQuestion['id'], answer: Answer) => void }) {
   const [all, setAll] = useState(false);
-  const [sources, setSources] = useState(false);
   const { breed, age } = profile;
   const guide = diseaseGuide(breed?.id ?? null, age);
   if (!guide) {
@@ -68,23 +67,33 @@ export function DiseaseQuestions({ profile, onAnswer }: { profile: DogProfile; o
           <p className="pb-2">{guide.others.join(', ')}</p>
         </details>
       )}
-      <div className="mt-1 border-t border-line pt-2 text-[13px] leading-relaxed text-faint">
-        <p>
-          견종과 나이에 따라 살펴볼 질환이에요. 진단은 수의사에게 받으세요.{' '}
-          <button type="button" aria-expanded={sources} onClick={() => setSources(!sources)} className={`-my-3 px-1 py-3 font-semibold underline underline-offset-4 ${focus}`}>출처</button>
+    </div>
+  );
+}
+
+/** 질환 질문의 안내와 출처. 질문과 떨어진 화면 맨 아래에 있어 무엇에 대한 말인지 함께 적는다. */
+export function DiseaseSources({ breed, age }: Pick<DogProfile, 'breed' | 'age'>) {
+  const [open, setOpen] = useState(false);
+  const guide = diseaseGuide(breed?.id ?? null, age);
+  if (!guide) return null;
+
+  return (
+    <div className="mt-2 text-[14px] leading-relaxed text-faint">
+      <p>
+        위에서 물은 것은 견종과 나이에 따라 살펴볼 질환이에요. 진단은 수의사에게 받으세요.{' '}
+        <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className={`-my-3 px-1 py-3 font-semibold underline underline-offset-4 ${focus}`}>출처</button>
+      </p>
+      {open && (
+        <p className="pb-2 pt-1.5">
+          출처:{' '}
+          {guide.sources.map(({ name, url }, i) => (
+            <Fragment key={name}>
+              {i > 0 && ', '}
+              {url ? <a href={url} target="_blank" rel="noreferrer" title="원문 보기" className={`-mb-4 inline-block rounded pb-4 ${focus}`}>{name}</a> : name}
+            </Fragment>
+          ))}
         </p>
-        {sources && (
-          <p className="pb-2 pt-1.5">
-            출처:{' '}
-            {guide.sources.map(({ name, url }, i) => (
-              <Fragment key={name}>
-                {i > 0 && ', '}
-                {url ? <a href={url} target="_blank" rel="noreferrer" title="원문 보기" className={`-mb-4 inline-block rounded pb-4 ${focus}`}>{name}</a> : name}
-              </Fragment>
-            ))}
-          </p>
-        )}
-      </div>
+      )}
     </div>
   );
 }

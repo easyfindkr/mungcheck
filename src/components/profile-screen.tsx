@@ -5,7 +5,7 @@ import type { Breed } from '@/lib/breeds';
 import { ALLERGENS, CONDITIONS, type ConditionId } from '@/lib/profile';
 import { isUnchecked, MAX_AGE, type DogProfile } from '@/lib/saved-profile';
 import { BreedField } from './breed-field';
-import { DiseaseQuestions } from './disease-questions';
+import { DiseaseQuestions, DiseaseSources } from './disease-questions';
 import { Chip, ErrorNote, inputBox, PageTitle, primary, secondary } from './ui';
 
 const entries = <K extends string>(options: Record<K, string>) => Object.entries(options) as [K, string][];
@@ -148,6 +148,7 @@ export function ProfileScreen({ breeds, profile, onChange, error, onScan, onReas
         <button type="button" className={onReassess ? secondary : primary} onClick={onScan}>성분표 스캔 시작하기</button>
       </div>
       <p className="mt-4 text-[14px] leading-relaxed text-faint">입력한 정보는 지금 쓰는 브라우저에만 저장됩니다.</p>
+      <DiseaseSources breed={breed} age={age} />
     </main>
   );
 }

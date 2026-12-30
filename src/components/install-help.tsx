@@ -16,17 +16,17 @@ export function InstallHelp() {
   if (!way) return null;
 
   return (
-    <div>
+    <div className="mb-3">
       <button
         type="button"
         aria-expanded={way === 'prompt' ? undefined : open}
         onClick={() => (way === 'prompt' ? void installStore.prompt() : setOpen(!open))}
-        className={`min-h-11 text-[14px] font-semibold text-muted underline underline-offset-4 ${focus}`}
+        className={`min-h-11 rounded-lg border border-line-strong bg-white px-4 text-[14px] font-semibold text-body transition-colors hover:border-ink ${focus}`}
       >
         홈 화면에 얌얌체크 추가하기
       </button>
       {open && way !== 'prompt' && (
-        <div className={`mb-3 mt-1 p-5 text-left text-[15px] leading-relaxed text-body ${card}`}>
+        <div className={`mt-3 p-5 text-left text-[15px] leading-relaxed text-body ${card}`}>
           {way === 'in_app' ? (
             <>
               <p>다른 앱 안에서 열린 화면에서는 추가할 수 없습니다. Safari나 Chrome에서 이 주소를 열어 주세요.</p>
