@@ -4,7 +4,7 @@ import { claim, EMPTY_HISTORY, MAX_ENTRIES, mergeRemote, parseEntry, parseHistor
 // 스캔 기록 저장소. Supabase에 연결할 수 없거나 테이블이 아직 없으면 브라우저 저장만으로 동작한다.
 
 const KEY = 'mungcheck-history';
-const TABLE = 'scan_history';
+const TABLE = 'scan_records';
 
 export type HistoryState = {
   history: History;
