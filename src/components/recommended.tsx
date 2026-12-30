@@ -1,0 +1,73 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import type { Label } from '@/lib/label';
+import type { Recommendations } from '@/lib/recommendation';
+import { toPetProfile, type DogProfile } from '@/lib/saved-profile';
+import { postForResult } from '@/lib/scan-client';
+import { card, focus } from './ui';
+
+const formatDate = (iso: string) => new Date(iso).toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' });
+
+/** 추천할 제품이 등록되어 있지 않거나 불러오지 못하면 아무것도 보여 주지 않는다. */
+export function Recommended({ label, profile }: { label: Label; profile: DogProfile }) {
+  const request = JSON.stringify({ label, profile: toPetProfile(profile) });
+  const [loaded, setLoaded] = useState<{ request: string; result: Recommendations } | null>(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    postForResult<Recommendations>('/api/recommend', { headers: { 'Content-Type': 'application/json' }, body: request, signal: controller.signal })
+      .then((result) => {
+        if (!controller.signal.aborted) setLoaded({ request, result });
+      })
+      .catch(() => {});
+    return () => controller.abort();
+  }, [request]);
+
+  // 성분표나 프로필이 바뀌면 이전 추천을 보여 주지 않는다.
+  const result = loaded?.request === request ? loaded.result : null;
+  if (!result?.available) return null;
+  const { products, example } = result;
+
+  return (
+    <section aria-labelledby="recommended" className="mt-10">
+      <h2 id="recommended" className="text-[20px] font-bold">대신 살펴볼 제품</h2>
+      {example && (
+        <p className="mt-3 rounded-lg bg-unknown-soft px-4 py-3 text-[15px] leading-relaxed text-unknown-text">
+          화면을 확인하기 위한 예시입니다. 실제로 파는 제품이 아니며 공개 사이트에는 나오지 않습니다.
+        </p>
+      )}
+      {products.length === 0 ? (
+        <p className="mt-2 text-[15px] leading-relaxed text-body">확인을 마친 제품 가운데 지금 등록한 반려견 정보에 맞는 것이 아직 없습니다.</p>
+      ) : (
+        <>
+          <p className="mt-2 text-[15px] leading-relaxed text-body">
+            같은 기준으로 판정해 확인된 주의사항이 없는 제품만 골랐습니다. 받은 포장의 성분이 같은지 먹이기 전에 확인해 주세요.
+          </p>
+          {products.some((p) => p.offer?.affiliate) && (
+            <p className="mt-2 text-[15px] font-semibold leading-relaxed text-ink">광고 · 아래 링크로 구매하면 멍체크가 수수료를 받습니다. 추천 순서에는 영향을 주지 않습니다.</p>
+          )}
+          <ul className="mt-4 space-y-3">
+            {products.map(({ id, label: { productName, ingredients }, lastSeenAt, offer }) => (
+              <li key={id} className={`p-5 ${card}`}>
+                <p className="text-[17px] font-semibold leading-snug">{example && '[예시] '}{productName}</p>
+                <p className="mt-1.5 text-[15px] leading-relaxed text-body">원재료: {ingredients.join(', ')}</p>
+                {!example && <p className="mt-1 text-[14px] text-faint">{formatDate(lastSeenAt)}에 확인한 포장</p>}
+                {offer && (
+                  <a
+                    href={offer.url}
+                    target="_blank"
+                    rel="sponsored nofollow noopener noreferrer"
+                    className={`mt-4 flex min-h-12 items-center justify-center rounded-lg border border-line-strong px-4 text-[15px] font-semibold transition-colors hover:border-ink ${focus}`}
+                  >
+                    {offer.seller}에서 보기{offer.affiliate && ' (광고)'}
+                  </a>
+                )}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </section>
+  );
+}

@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { parseLabel, type Label } from './label.ts';
+import { parseOffer, type Candidate } from './recommendation.ts';
 
 // 사진에서 읽은 제품 성분을 모아 다시 쓴다. 서버에서만 쓴다.
 //
@@ -72,4 +73,26 @@ export async function findProducts(name: string, limit = MAX_RESULTS): Promise<P
   });
   const rows = await (await request(`product_labels?${params}`)).json();
   return Array.isArray(rows) ? rows.flatMap((row) => parseProduct(row) ?? []) : [];
+}
+
+const MAX_CANDIDATES = 200;
+
+export function parseCandidate(raw: unknown): Candidate | null {
+  if (typeof raw !== 'object' || raw === null) return null;
+  const row = raw as Record<string, unknown>;
+  const product = parseProduct(row.product);
+  return product && { ...product, offer: parseOffer(row) };
+}
+
+/** 추천하기로 등록했고 성분도 승인한 제품. 승인하지 않은 제품은 데이터베이스가 걸러 낸다. */
+export async function loadCandidates(): Promise<Candidate[]> {
+  const params = new URLSearchParams({
+    select: 'seller,purchase_url,affiliate,product:product_labels!inner(id,label,last_seen_at,changed_at)',
+    active: 'is.true',
+    'product.approved': 'is.true',
+    'product.last_seen_at': `gte.${new Date(Date.now() - MAX_AGE_MS).toISOString()}`,
+    limit: String(MAX_CANDIDATES),
+  });
+  const rows = await (await request(`product_recommendations?${params}`)).json();
+  return Array.isArray(rows) ? rows.flatMap((row) => parseCandidate(row) ?? []) : [];
 }

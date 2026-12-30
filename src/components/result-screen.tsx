@@ -9,6 +9,7 @@ import { describeConversion } from '@/lib/nutrient-conversion';
 import { UNKNOWN_PRODUCT, VET_NOTICE } from '@/lib/messages';
 import type { Assessment, Finding } from '@/lib/rule-engine';
 import { summarizeProfile, type DogProfile } from '@/lib/saved-profile';
+import { Recommended } from './recommended';
 import { LabelEditor } from './label-editor';
 import { ShareButtons } from './share-buttons';
 import { card, ErrorNote, primary, secondary, Signal, textButton, TONE } from './ui';
@@ -207,6 +208,8 @@ export function ResultScreen(props: Props) {
           }}
         />
       )}
+
+      {own && missing.length === 0 && assessment.status !== 'green' && <Recommended label={label} profile={profile} />}
 
       <section aria-labelledby="vet-notice" className="mt-5 rounded-xl border border-ink bg-white p-5">
         <h2 id="vet-notice" className="text-[17px] font-bold">{VET_NOTICE.title}</h2>
