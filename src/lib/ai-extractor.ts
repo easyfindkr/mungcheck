@@ -1,5 +1,6 @@
 import { GoogleGenerativeAI, SchemaType, type EnumStringSchema, type ResponseSchema } from '@google/generative-ai';
 import { NUTRIENT_IDS, NUTRIENT_STATES, parseLabel, QUALIFIERS, VISIBILITIES, type Label } from './label.ts';
+import { withRetry } from './retry.ts';
 
 // 성분표 사진에서 글자와 숫자만 옮겨 적는다. 안전 여부는 rule-engine.ts가 판단한다.
 // 다른 AI로 바꾸려면 LabelReader를 새로 만들고 getReader()에서 돌려주면 된다.
@@ -84,7 +85,8 @@ function getReader(): LabelReader {
 }
 
 export async function extractLabel(image: LabelImage): Promise<Label> {
-  const label = parseLabel(await getReader()(image));
+  const read = getReader();
+  const label = parseLabel(await withRetry(() => read(image)));
   if (!label) throw new ExtractionError('AI response does not match the label format');
   return label;
 }

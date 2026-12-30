@@ -56,14 +56,20 @@ const entries = <K extends string>(options: Record<K, string>) => Object.entries
 const toggle = <T,>(items: T[], item: T) =>
   items.includes(item) ? items.filter((i) => i !== item) : [...items, item];
 
+/** 같은 요청을 다시 보내면 성공할 수 있는 오류 */
+class RetryableError extends Error {}
+
 async function postForResult<T>(url: string, init: RequestInit): Promise<T> {
-  const res = await fetch(url, { method: 'POST', ...init });
+  const res = await fetch(url, { method: 'POST', ...init }).catch(() => {
+    throw new RetryableError('서버에 연결하지 못했습니다. 인터넷 연결을 확인하고 다시 시도해 주세요.');
+  });
   if (res.status === 413) {
     throw new Error('사진 용량이 너무 큽니다. 더 가까이 찍거나 다른 사진으로 시도해 주세요.');
   }
   const data = await res.json().catch(() => null);
-  if (!res.ok || !data) throw new Error(data?.error || `서버 응답 오류가 발생했습니다. (${res.status})`);
-  return data;
+  if (res.ok && data) return data;
+  const message = data?.error || '일시적인 문제가 생겼습니다. 잠시 뒤 다시 시도해 주세요.';
+  throw res.status >= 500 || res.ok ? new RetryableError(message) : new Error(message);
 }
 
 function Chip({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
@@ -144,6 +150,8 @@ export default function MungCheckApp() {
   const [avoidText, setAvoidText] = useState('');
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  // 일시적 오류일 때만 남겨 두고, 사진을 다시 고르지 않아도 되게 한다.
+  const [failedPhoto, setFailedPhoto] = useState<File | null>(null);
   const [label, setLabel] = useState<Label | null>(null);
   // 프로필을 바꾸면 이전 판정을 지우고, 같은 성분표로 다시 판정한다.
   const [assessment, setAssessment] = useState<Assessment | null>(null);
@@ -195,6 +203,7 @@ export default function MungCheckApp() {
   const run = async (work: () => Promise<{ label: Label; assessment: Assessment }>) => {
     setIsAnalyzing(true);
     setErrorMsg(null);
+    setFailedPhoto(null);
     try {
       const data = await work();
       setLabel(data.label);
@@ -207,17 +216,25 @@ export default function MungCheckApp() {
     }
   };
 
+  const analyzePhoto = (file: File) =>
+    run(async () => {
+      const formData = new FormData();
+      formData.append('image', await compressImage(file));
+      formData.append('profile', JSON.stringify(profile));
+      try {
+        return await postForResult('/api/analyze', { body: formData });
+      } catch (err) {
+        if (err instanceof RetryableError) setFailedPhoto(file);
+        throw err;
+      }
+    });
+
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const input = e.target;
     const file = input.files?.[0];
     if (!file) return;
 
-    await run(async () => {
-      const formData = new FormData();
-      formData.append('image', await compressImage(file));
-      formData.append('profile', JSON.stringify(profile));
-      return postForResult('/api/analyze', { body: formData });
-    });
+    await analyzePhoto(file);
     input.value = '';
   };
 
@@ -457,9 +474,18 @@ export default function MungCheckApp() {
                   </p>
                 </>
               )}
-              {errorMsg && (
-                <div className="rounded-xl bg-[#FAEDEB] border border-[#E8C5BF] p-3 text-xs text-[#A63A2B]">
-                  {errorMsg}
+              {errorMsg && !isAnalyzing && (
+                <div role="alert" className="break-words rounded-xl bg-[#FAEDEB] border border-[#E8C5BF] p-3 text-xs text-[#A63A2B]">
+                  <p>{errorMsg}</p>
+                  {failedPhoto && (
+                    <button
+                      type="button"
+                      onClick={() => analyzePhoto(failedPhoto)}
+                      className="mt-3 w-full rounded-lg border border-[#A63A2B] bg-white py-2.5 text-sm font-semibold"
+                    >
+                      같은 사진으로 다시 시도
+                    </button>
+                  )}
                 </div>
               )}
             </div>

@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { extractLabel } from '@/lib/ai-extractor';
 import { parseProfile } from '@/lib/profile';
+import { isTemporary } from '@/lib/retry';
 import { assess } from '@/lib/rule-engine';
 
 const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
@@ -41,6 +42,9 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ label, assessment: assess(label, profile) });
   } catch (err) {
     console.error('Label extraction failed:', err);
+    if (isTemporary(err)) {
+      return fail('지금 AI 이용량이 많아 성분표를 읽지 못했습니다. 잠시 뒤 다시 시도해 주세요.', 503);
+    }
     return fail('성분표를 읽지 못했습니다. 잠시 뒤 다시 시도해 주세요.', 502);
   }
 }
