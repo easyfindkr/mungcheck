@@ -52,9 +52,12 @@ test('공유 글에 판정, 조건, 이유, 수의사 안내가 들어간다', (
   assert.match(shareText(label, assess(label, toPetProfile(EMPTY_PROFILE)), EMPTY_PROFILE, ''), /주의사항이 발견되지 않았습니다/);
 });
 
-test('제품명이 같으면 최근 결과로 묶고, 이름을 못 읽은 기록은 묶지 않는다', () => {
+test('제품명이 같으면 최근 결과로 묶고, 제대로 읽지 못한 기록은 숨기되 지우지 않는다', () => {
   const entry = (id: string, n: number, productName: string | null, status: 'red' | 'green' = 'green') => ({ id, status, label: { ...label, productName }, scannedAt: day(n) });
   const entries = [entry('a', 1, '고구마 말랭이', 'red'), entry('b', 3, '고구마  말랭이 '), entry('c', 2, null), entry('d', 4, null), entry('e', 2, '야채져키')];
-  assert.deepEqual(groupByProduct(entries).map((g) => [g.latest.status, g.ids]), [['green', ['d']], ['green', ['b', 'a']], ['green', ['c']], ['green', ['e']]]);
+  assert.deepEqual(groupByProduct(entries).map((g) => [g.latest.status, g.ids]), [['green', ['b', 'a']], ['green', ['e']]]);
   assert.equal(entries.length, 5);
+  const partial = (id: string, status: 'red' | 'gray') => ({ id, status, label: { ...label, productName: id, ingredientsVisibility: 'partial' as const }, scannedAt: day(5) });
+  const unclear = { id: 'g', status: 'gray' as const, label: { ...label, productName: '다 읽은 간식' }, scannedAt: day(4) };
+  assert.deepEqual(groupByProduct([partial('p', 'gray'), partial('r', 'red'), unclear]).map((g) => g.ids), [['r'], ['g']]);
 });

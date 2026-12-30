@@ -2,7 +2,6 @@
 
 import { useState } from 'react';
 import type { Status } from '@/lib/assessment-rules';
-import { UNKNOWN_PRODUCT } from '@/lib/messages';
 import { groupByProduct, type HistoryEntry } from '@/lib/scan-history';
 import { Chip, ErrorNote, focus, PageTitle, primary, TONE } from './ui';
 
@@ -31,14 +30,14 @@ export function HistoryScreen({ entries, synced, busy, error, onOpen, onRemove, 
 
   return (
     <main className="pb-12">
-      <PageTitle description="사진으로 확인한 제품이 자동으로 저장됩니다. 같은 제품은 최근 결과만 보여 줍니다. 누르면 지금 등록한 반려견 정보로 다시 판정합니다.">
+      <PageTitle description="제품명과 원재료를 제대로 읽은 제품이 자동으로 저장됩니다. 같은 제품은 최근 결과만 보여 줍니다. 누르면 지금 등록한 반려견 정보로 다시 판정합니다.">
         내가 확인한
         <br />
         간식 목록
       </PageTitle>
       {error && <ErrorNote>{error}</ErrorNote>}
 
-      {entries.length === 0 ? (
+      {products.length === 0 ? (
         <div className="mt-10 border-t border-line pt-8">
           <p className="text-[16px] leading-relaxed text-body">아직 저장한 기록이 없습니다.</p>
           <button type="button" className={`${primary} mt-5`} onClick={onScan}>성분표 스캔 시작하기</button>
@@ -54,7 +53,7 @@ export function HistoryScreen({ entries, synced, busy, error, onOpen, onRemove, 
           <ul className="mt-6 divide-y divide-line border-y border-line">
             {shown.map(({ latest: entry, ids }) => {
               const tone = TONE[entry.status];
-              const name = entry.label.productName ?? UNKNOWN_PRODUCT;
+              const name = entry.label.productName;
               return (
                 <li key={entry.id} className="flex items-center gap-3">
                   <button type="button" disabled={busy} onClick={() => onOpen(entry)} className={`flex min-h-[76px] min-w-0 flex-1 items-center gap-3.5 py-4 text-left ${focus}`}>

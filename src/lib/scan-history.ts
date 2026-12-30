@@ -96,14 +96,17 @@ export function mergeRemote(current: History, sent: History, remote: HistoryEntr
   };
 }
 
+/** 기록에 남길 만큼 읽었는지. 원재료를 다 못 읽었어도 이미 급여 주의이면 결과가 바뀌지 않으므로 남긴다. */
+export const isRecordable = ({ label, status }: Pick<HistoryEntry, 'label' | 'status'>) =>
+  label.productName !== null && (label.ingredientsVisibility === 'complete' || status === 'red');
+
 export type ProductGroup = { latest: HistoryEntry; ids: string[] };
 
-/** 화면에서만 제품명이 같은 기록을 묶고 최근 결과를 앞에 둔다. 저장된 기록은 그대로다. 제품명을 읽지 못한 기록은 묶지 않는다. */
+/** 화면에서만 제대로 읽지 못한 기록을 숨기고, 제품명이 같은 기록을 묶어 최근 결과를 앞에 둔다. 저장된 기록은 그대로다. */
 export function groupByProduct(entries: HistoryEntry[]): ProductGroup[] {
   const groups = new Map<string, ProductGroup>();
-  for (const entry of newestFirst(entries)) {
-    const name = entry.label.productName?.normalize('NFC').toLowerCase().replace(/\s+/g, '');
-    const key = name ? `name:${name}` : `id:${entry.id}`;
+  for (const entry of newestFirst(entries.filter(isRecordable))) {
+    const key = entry.label.productName!.normalize('NFC').toLowerCase().replace(/\s+/g, '');
     const group = groups.get(key);
     if (group) group.ids.push(entry.id);
     else groups.set(key, { latest: entry, ids: [entry.id] });

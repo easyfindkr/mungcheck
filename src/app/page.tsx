@@ -12,6 +12,7 @@ import { historyStore } from '@/lib/history-store';
 import { parseLabel, type Label } from '@/lib/label';
 import { compareLabels, missingParts } from '@/lib/label-merge';
 import type { Assessment } from '@/lib/rule-engine';
+import { isRecordable } from '@/lib/scan-history';
 import { profileStore, toPetProfile, watchItems, type DogProfile } from '@/lib/saved-profile';
 import { compressImage, postForResult, RetryableError } from '@/lib/scan-client';
 
@@ -63,7 +64,9 @@ export default function MungCheckApp() {
     setReading({ label: next.label, source: next.source, id: next.id });
     setAssessment(next.assessment);
     setAdding(null);
-    if (next.id) historyStore.save({ id: next.id, label: next.label, status: next.assessment.status });
+    // 덜 읽힌 스캔은 다시 찍거나 직접 입력해 완성했을 때 남긴다.
+    const scan = { label: next.label, status: next.assessment.status };
+    if (next.id && isRecordable(scan)) historyStore.save({ id: next.id, ...scan });
     show('result');
   };
 
