@@ -10,6 +10,8 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: "#f9f8f6",
+  // iPhone 화면 아래쪽 막대의 높이(safe-area-inset-bottom)를 받아 아래 메뉴가 가려지지 않게 한다.
+  viewportFit: "cover",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

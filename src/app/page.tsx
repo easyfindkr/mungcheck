@@ -183,7 +183,7 @@ export default function MungCheckApp() {
   };
 
   return (
-    <div className="mx-auto min-h-screen max-w-[480px] px-5">
+    <div className="above-tabs mx-auto min-h-screen max-w-[480px] px-5">
       <Header screen={screen} go={go} canResult={reading !== null} />
       {screen === 'profile' && (
         <ProfileScreen

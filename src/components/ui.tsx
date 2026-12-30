@@ -80,11 +80,12 @@ export function Chip({ on, onClick, children }: { on: boolean; onClick: () => vo
 }
 
 export type Screen = 'profile' | 'scan' | 'result' | 'history';
-const SCREENS: [Screen, string][] = [
-  ['profile', '프로필'],
-  ['scan', '스캔'],
-  ['result', '결과'],
-  ['history', '기록'],
+/** 화면, 이름, 좁은 화면의 아래 메뉴에 쓰는 아이콘(24×24) */
+const SCREENS: [Screen, string, string][] = [
+  ['profile', '프로필', 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-8 8c1-4 4-6 8-6s7 2 8 6'],
+  ['scan', '스캔', 'M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3M8 12h8'],
+  ['result', '결과', 'M6 4h12v16H6zM9 9h6M9 13h6'],
+  ['history', '기록', 'M12 7v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z'],
 ];
 
 /** 서비스 로고와 이름. nameFromSm이면 좁은 화면에서 이름을 숨기고 화면 낭독기에만 읽어 준다. */
@@ -109,6 +110,7 @@ export function Brand() {
   );
 }
 
+/** 메뉴는 좁은 화면에서 화면 아래에 고정한다. 가려지지 않게 본문 아래에 above-tabs 여백을 둔다. */
 export function Header({ screen, go, canResult }: { screen: Screen; go: (screen: Screen) => void; canResult: boolean }) {
   return (
     <header className="flex items-center justify-between pb-10 pt-6">
@@ -116,18 +118,21 @@ export function Header({ screen, go, canResult }: { screen: Screen; go: (screen:
         <BrandMark nameFromSm />
         <span className="sr-only">첫 화면으로</span>
       </button>
-      <nav aria-label="화면" className="flex gap-5 sm:gap-4">
-        {SCREENS.map(([id, name]) => (
+      <nav aria-label="화면" className="flex gap-4 max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:z-20 max-sm:gap-0 max-sm:border-t max-sm:border-line max-sm:bg-white max-sm:pb-[env(safe-area-inset-bottom)]">
+        {SCREENS.map(([id, name, icon]) => (
           <button
             key={id}
             type="button"
             onClick={() => go(id)}
             disabled={id === 'result' && !canResult}
             aria-current={screen === id ? 'page' : undefined}
-            className={`min-h-11 border-b-2 text-[15px] ${focus} ${
+            className={`min-h-11 border-b-2 text-[15px] max-sm:flex max-sm:h-16 max-sm:flex-1 max-sm:flex-col max-sm:items-center max-sm:justify-center max-sm:gap-1 max-sm:border-0 max-sm:text-[12px] max-sm:focus-visible:ring-inset max-sm:focus-visible:ring-offset-0 ${focus} ${
               screen === id ? 'border-ink font-semibold' : 'border-transparent text-faint disabled:text-[#a8a299]'
             }`}
           >
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="sm:hidden">
+              <path d={icon} />
+            </svg>
             {name}
           </button>
         ))}
