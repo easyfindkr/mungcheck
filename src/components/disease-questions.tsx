@@ -14,6 +14,7 @@ const FIRST = 3;
 /** 견종과 나이에 맞춰 진단받은 질환을 묻는다. "있어요"라고 답한 질환만 판정에 쓴다. */
 export function DiseaseQuestions({ profile, onAnswer }: { profile: DogProfile; onAnswer: (id: DiseaseQuestion['id'], answer: Answer) => void }) {
   const [all, setAll] = useState(false);
+  const [sources, setSources] = useState(false);
   const { breed, age } = profile;
   const guide = diseaseGuide(breed?.id ?? null, age);
   if (!guide) {
@@ -67,13 +68,13 @@ export function DiseaseQuestions({ profile, onAnswer }: { profile: DogProfile; o
           <p className="pb-2">{guide.others.join(', ')}</p>
         </details>
       )}
-      <p className="mt-1 border-t border-line pt-3 text-[13px] leading-relaxed text-faint">
-        출처:{' '}
-        {guide.sources.map(({ name, url }, i) => (
-          <span key={url}>{i > 0 && ' / '}<a href={url} target="_blank" rel="noreferrer" className={`underline underline-offset-2 ${focus}`}>{name}</a></span>
-        ))}
-        . 이 질환이 있다는 뜻은 아니며, 진단은 수의사에게 받으세요.
-      </p>
+      <div className="mt-1 border-t border-line pt-2 text-[13px] leading-relaxed text-faint">
+        <p>
+          견종과 나이에 따라 살펴볼 질환이에요. 진단은 수의사에게 받으세요.{' '}
+          <button type="button" aria-expanded={sources} onClick={() => setSources(!sources)} className={`-my-3 px-1 py-3 font-semibold underline underline-offset-4 ${focus}`}>출처</button>
+        </p>
+        {sources && <p className="pb-1">{guide.sources.join(', ')}</p>}
+      </div>
     </div>
   );
 }
