@@ -1,6 +1,7 @@
-import { NextResponse, type NextRequest } from 'next/server';
+import { after, NextResponse, type NextRequest } from 'next/server';
 import { AllModelsFailed, type FailureKind } from '@/lib/ai-failure';
 import { extractLabel } from '@/lib/ai-extractor';
+import { submitProduct } from '@/lib/product-cache';
 import { parseProfile } from '@/lib/profile';
 import { assess } from '@/lib/rule-engine';
 import { loadRules } from '@/lib/rule-store';
@@ -49,6 +50,7 @@ export async function POST(req: NextRequest) {
 
   try {
     const [label, rules] = await Promise.all([extractLabel({ base64: bytes.toString('base64'), mimeType }), loadRules()]);
+    after(() => submitProduct(label, bytes));
     return NextResponse.json({ label, assessment: assess(label, profile, rules) });
   } catch (err) {
     console.error('Label extraction failed:', err);

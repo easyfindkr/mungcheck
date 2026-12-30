@@ -54,3 +54,11 @@ Vercel에서 Production과 Preview 둘 다에 넣고, 바꾼 뒤에는 새로 �
 - 원료 추가: `check_kind`를 `ingredient_terms`로 하고 `ingredient_name`과 `ingredient_terms`에 이름과 낱말을 적습니다.
 - 수치 추가: `check_kind`를 `nutrient_limit`로 합니다. 출처 이름과 https 주소가 없으면 저장되지 않고, 결과는 주의(`amber`)까지만 내립니다.
 - Supabase에 연결하지 못하면 마지막으로 읽은 기준이나 `src/lib/assessment-rules.ts`의 기본 규칙으로 판정합니다.
+
+## 제품 자료 승인하기
+
+사진에서 제품명과 성분표를 끝까지 읽으면 `product_labels` 테이블에 검토 대기로 쌓입니다. 포장과 비교해 맞으면 `approved`를 `true`로 바꿉니다. 승인한 제품만 스캔 화면의 "제품 이름으로 찾기"에 나옵니다.
+
+- `photo_count`는 같은 성분으로 읽힌 서로 다른 사진 수입니다. 클수록 잘못 읽었을 가능성이 낮습니다.
+- 이름이 같아도 성분이 다르면 따로 쌓입니다. 리뉴얼한 제품은 새 줄을 승인하고 옛 줄의 승인을 풀어 주세요.
+- 1년 동안 다시 확인되지 않은 제품은 찾기에 나오지 않습니다.

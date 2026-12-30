@@ -146,6 +146,7 @@ export default function MungCheckApp() {
           error={error}
           onPhoto={analyzePhoto}
           onSample={(sample) => assessLabel({ label: parseLabel(sample) ?? sample, source: 'sample', id: null })}
+          onProduct={(label) => assessLabel({ label, source: 'product', id: crypto.randomUUID() })}
           onCancel={reset}
           onRetry={failedPhoto ? () => analyzePhoto(failedPhoto) : null}
         />

@@ -12,12 +12,13 @@ import { LabelEditor } from './label-editor';
 import { ShareButtons } from './share-buttons';
 import { card, ErrorNote, primary, Signal, textButton, TONE } from './ui';
 
-export type LabelSource = 'photo' | 'sample' | 'edited' | 'history' | 'shared';
+export type LabelSource = 'photo' | 'sample' | 'edited' | 'history' | 'product' | 'shared';
 const SOURCE_NOTE: Record<LabelSource, string> = {
   photo: '사진에서 읽은 값입니다. 포장과 같은지 한 번 확인해 주세요.',
   sample: '화면을 시험하기 위한 가상 제품입니다.',
   edited: '보호자가 고친 값이 들어 있습니다.',
   history: '저장한 성분표를 지금 등록한 반려견 정보로 다시 판정했습니다.',
+  product: '저장된 제품 자료입니다. 보호자가 포장과 같다고 확인했습니다.',
   shared: '보낸 분이 확인한 성분표입니다.',
 };
 

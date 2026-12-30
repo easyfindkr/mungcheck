@@ -3,6 +3,7 @@
 import { useRef, useState, type ChangeEvent } from 'react';
 import type { Label } from '@/lib/label';
 import { SAMPLES } from '@/lib/samples';
+import { ProductSearch } from './product-search';
 import { card, ErrorNote, focus, PageTitle, primary, secondary } from './ui';
 
 const ART_ROWS = [['조단백', '9%'], ['조지방', '1.8%'], ['나트륨', '0.12%'], ['수분', '15%']];
@@ -54,12 +55,13 @@ type Props = {
   error: string | null;
   onPhoto: (file: File) => void;
   onSample: (label: Label) => void;
+  onProduct: (label: Label) => void;
   onCancel: () => void;
   /** 같은 사진으로 다시 시도할 수 있을 때만 있다. */
   onRetry: (() => void) | null;
 };
 
-export function ScanScreen({ preview, busy, error, onPhoto, onSample, onCancel, onRetry }: Props) {
+export function ScanScreen({ preview, busy, error, onPhoto, onSample, onProduct, onCancel, onRetry }: Props) {
   const camera = useRef<HTMLInputElement>(null);
   const album = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
@@ -113,8 +115,10 @@ export function ScanScreen({ preview, busy, error, onPhoto, onSample, onCancel, 
         <button type="button" className={`${secondary} mt-2.5 w-full`} onClick={() => album.current?.click()}>사진 올리기</button>
         <input ref={camera} type="file" accept="image/*" capture="environment" className="hidden" onChange={pick} aria-label="카메라로 촬영" />
         <input ref={album} type="file" accept="image/*" className="hidden" onChange={pick} aria-label="사진 선택" />
-        <p className="mt-4 text-[14px] leading-relaxed text-faint">사진은 성분 분석을 위해 외부 AI 서비스(Google, Groq)로 전송됩니다. 멍체크는 원본 사진을 저장하지 않으며, 전송된 사진은 해당 서비스의 정책에 따라 서비스 개선에 쓰일 수 있습니다.</p>
+        <p className="mt-4 text-[14px] leading-relaxed text-faint">사진은 성분 분석을 위해 외부 AI 서비스(Google, Groq)로 전송됩니다. 멍체크는 원본 사진을 저장하지 않으며, 전송된 사진은 해당 서비스의 정책에 따라 서비스 개선에 쓰일 수 있습니다. 읽은 제품명과 성분은 반려견 정보 없이 제품 자료로 모읍니다.</p>
       </div>
+
+      <ProductSearch busy={busy} onUse={onProduct} onPhoto={() => camera.current?.click()} />
 
       <h2 className="mt-12 text-[19px] font-bold">샘플 성분표로 바로 테스트하기</h2>
       <div className="mt-4 divide-y divide-line border-y border-line">
