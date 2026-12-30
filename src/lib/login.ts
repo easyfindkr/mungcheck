@@ -1,7 +1,7 @@
 // 로그인 화면으로 나갔다가 돌아온 주소와 브라우저 종류를 살핀다.
 
-/** Google 앱을 게시하고 시험을 마치면 true로 바꾼다. 그 전에는 공개 사이트에 로그인 버튼을 보여 주지 않는다. */
-export const LOGIN_OPEN = false;
+/** Google 앱을 게시하고 시험을 마쳐 열었다(2026-12-30). false로 바꾸면 공개 사이트에서 로그인 버튼을 숨긴다. */
+export const LOGIN_OPEN = true;
 export const showsLogin = (hostname: string, open: boolean = LOGIN_OPEN) => open || hostname !== 'mungcheck.vercel.app';
 
 export type LoginReturn = 'code' | 'cancelled' | 'failed' | null;
