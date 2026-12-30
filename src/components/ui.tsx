@@ -38,7 +38,7 @@ export const TONE: Record<Status, { label: string; summary: string; fill: string
 };
 
 /** 신호등. 확인 필요는 어느 불도 켤 수 없다는 뜻으로 세 칸을 모두 회색으로 둔다. */
-export function Signal({ status, size }: { status: Status | 'all'; size: number }) {
+export function Signal({ status, size }: { status: Status; size: number }) {
   return (
     <span
       aria-hidden="true"
@@ -46,7 +46,7 @@ export function Signal({ status, size }: { status: Status | 'all'; size: number 
       style={{ padding: size * 0.14, gap: size * 0.12 }}
     >
       {(['red', 'amber', 'green'] as const).map((light) => {
-        const color = status === 'gray' ? TONE.gray.fill : status === 'all' || status === light ? TONE[light].fill : 'bg-[#35332f]';
+        const color = status === 'gray' ? TONE.gray.fill : status === light ? TONE[light].fill : 'bg-[#35332f]';
         return <span key={light} className={`rounded-full ${color}`} style={{ width: size, height: size }} />;
       })}
     </span>
@@ -81,10 +81,24 @@ const SCREENS: [Screen, string][] = [
   ['history', '기록'],
 ];
 
+/** 서비스 로고. public/icons와 src/app의 앱 아이콘도 같은 그림이다. */
+function DogIcon() {
+  return (
+    <svg viewBox="0 0 64 64" width="28" height="28" aria-hidden="true" className="shrink-0">
+      <path d="M32 9c13 0 20 9 20 23 0 14-8 23-20 23S12 46 12 32C12 18 19 9 32 9z" fill="#fff" className="stroke-ink" strokeWidth="4" />
+      <path d="M17 13C8 11 2 19 3 31c.6 8 4 13 8.5 13C18 44 22 32 23 13zM47 13c9-2 15 6 14 18-.6 8-4 13-8.5 13C46 44 42 32 41 13z" className="fill-ink" />
+      <circle cx="25" cy="31" r="3" className="fill-ink" />
+      <circle cx="39" cy="31" r="3" className="fill-ink" />
+      <path d="M27.5 41h9v6.5a4.5 4.5 0 0 1-9 0z" fill="#c9705a" />
+      <path d="M26 37.5c0-2 2.5-3 6-3s6 1 6 3c0 3-3.5 6-6 6s-6-3-6-6z" className="fill-ink" />
+    </svg>
+  );
+}
+
 export function Brand() {
   return (
-    <span className="flex items-center gap-2.5 text-[18px] font-bold">
-      <Signal status="all" size={6} />
+    <span className="flex items-center gap-2 text-[18px] font-bold">
+      <DogIcon />
       얌얌체크
     </span>
   );
