@@ -14,8 +14,8 @@ type LabelReader = { name: string; read: (image: LabelImage, signal: AbortSignal
 export class ExtractionError extends Error {}
 
 const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
-// GROQ_API_KEY가 있을 때만 Gemini 기본 모델 바로 다음에 쓴다. GROQ_MODEL로 바꾼다.
-const DEFAULT_GROQ_MODEL = 'qwen/qwen3.8-27b';
+// Groq은 GROQ_API_KEY와 GROQ_MODEL을 모두 넣었을 때만 Gemini 기본 모델 바로 다음에 쓴다.
+// 2026-12-30 실물 포장으로 시험한 qwen/qwen3.8-27b는 작은 한글에서 없는 원료를 수십 개씩 지어내 쓰지 않는다.
 // 무료 한도가 적어 맨 뒤에 둔다. GEMINI_FALLBACK_MODELS에 쉼표로 적어 바꾸고, 비워 두면 쓰지 않는다.
 const DEFAULT_FALLBACK_MODELS = 'gemini-3.6-flash,gemini-3.8-flash';
 
@@ -141,13 +141,13 @@ function createGroqReader(apiKey: string, model: string): LabelReader {
 
 /** 앞에서부터 쓸 순서: Gemini 기본 모델, Groq, 나머지 Gemini 모델. 키가 없는 업체는 건너뛴다. */
 function getReaders(): LabelReader[] {
-  const { GEMINI_API_KEY, GROQ_API_KEY } = process.env;
+  const { GEMINI_API_KEY, GROQ_API_KEY, GROQ_MODEL } = process.env;
   const names = [
     process.env.GEMINI_MODEL || DEFAULT_GEMINI_MODEL,
     ...(process.env.GEMINI_FALLBACK_MODELS ?? DEFAULT_FALLBACK_MODELS).split(','),
   ];
   const gemini = GEMINI_API_KEY ? createGeminiReaders(GEMINI_API_KEY, [...new Set(names.map((name) => name.trim()).filter(Boolean))]) : [];
-  const groq = GROQ_API_KEY ? [createGroqReader(GROQ_API_KEY, process.env.GROQ_MODEL || DEFAULT_GROQ_MODEL)] : [];
+  const groq = GROQ_API_KEY && GROQ_MODEL ? [createGroqReader(GROQ_API_KEY, GROQ_MODEL)] : [];
   return [...gemini.slice(0, 1), ...groq, ...gemini.slice(1)];
 }
 
@@ -165,7 +165,7 @@ export const isIndependent = (first: string, second: string) => first !== second
  */
 export async function extractLabel(image: LabelImage, reliable = true): Promise<{ label: Label; agreed: boolean; readers: string[] }> {
   const readers = new Map(getReaders().map((reader) => [reader.name, reader]));
-  if (readers.size === 0) throw new ExtractionError('GEMINI_API_KEY and GROQ_API_KEY are not set');
+  if (readers.size === 0) throw new ExtractionError('No label reader is configured');
   const names = [...readers.keys()];
   const startedAt = Date.now();
   const read = async (models: string[], purpose: string, options = {}) => {

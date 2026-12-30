@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test, { afterEach } from 'node:test';
-import { extractLabel } from './ai-extractor.ts';
+import { extractLabel, getReaderNames } from './ai-extractor.ts';
 
 const realFetch = globalThis.fetch;
 afterEach(() => {
@@ -11,7 +11,8 @@ const label = { productName: '간식', ingredientsVisibility: 'complete', analys
 const text = JSON.stringify(label);
 
 /** geminiDown이면 Gemini가 모두 붐벼 두 번 다 Groq이 읽는다. */
-function mock(geminiDown: boolean) {
+function mock(geminiDown: boolean, groqModel = '') {
+  process.env.GROQ_MODEL = groqModel;
   process.env.GEMINI_API_KEY = 'test';
   process.env.GROQ_API_KEY = 'test';
   globalThis.fetch = async (url) => {
@@ -22,10 +23,15 @@ function mock(geminiDown: boolean) {
 }
 
 test('Groq이 두 번 똑같이 읽은 것은 확인한 것으로 보지 않는다', async () => {
-  mock(true);
+  mock(true, 'qwen/qwen3.8-27b');
   const result = await extractLabel({ base64: 'AA==', mimeType: 'image/png' });
   assert.deepEqual(result.readers, ['qwen/qwen3.8-27b', 'qwen/qwen3.8-27b']);
   assert.deepEqual([result.agreed, result.label.ingredientsVisibility], [false, 'partial']);
+});
+
+test('GROQ_MODEL을 넣지 않으면 Groq을 부르지 않는다', () => {
+  mock(false);
+  assert.ok(getReaderNames().every((name) => name.startsWith('gemini-')));
 });
 
 test('Gemini가 두 번 같게 읽으면 확인한 것으로 본다', async () => {

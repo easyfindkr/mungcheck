@@ -126,7 +126,7 @@ export function ScanScreen({ preview, busy, error, onPhoto, onSample, onProduct,
         <button type="button" className={`${secondary} mt-2.5 w-full`} onClick={() => album.current?.click()}>사진 올리기</button>
         <input ref={camera} type="file" accept="image/*" capture="environment" className="hidden" onChange={pick} aria-label="카메라로 촬영" />
         <input ref={album} type="file" accept="image/*" className="hidden" onChange={pick} aria-label="사진 선택" />
-        <p className="mt-4 text-[14px] leading-relaxed text-faint">사진은 성분 분석을 위해 외부 AI 서비스(Google, Groq)로 전송됩니다. 멍체크는 원본 사진을 저장하지 않으며, 전송된 사진은 해당 서비스의 정책에 따라 서비스 개선에 쓰일 수 있습니다. 읽은 제품명과 성분은 반려견 정보 없이 제품 자료로 모읍니다.</p>
+        <p className="mt-4 text-[14px] leading-relaxed text-faint">사진은 성분 분석을 위해 외부 AI 서비스(Google)로 전송됩니다. 멍체크는 원본 사진을 저장하지 않으며, 전송된 사진은 해당 서비스의 정책에 따라 서비스 개선에 쓰일 수 있습니다. 읽은 제품명과 성분은 반려견 정보 없이 제품 자료로 모읍니다.</p>
       </div>
 
       {adding ? (
