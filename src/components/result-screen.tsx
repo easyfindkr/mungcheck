@@ -8,6 +8,7 @@ import { missingParts } from '@/lib/label-merge';
 import { describeConversion } from '@/lib/nutrient-conversion';
 import { UNKNOWN_PRODUCT, VET_NOTICE } from '@/lib/messages';
 import type { Assessment, Finding } from '@/lib/rule-engine';
+import { vetQuestions } from '@/lib/vet-questions';
 import { summarizeProfile, type DogProfile } from '@/lib/saved-profile';
 import { Recommended } from './recommended';
 import { LabelEditor } from './label-editor';
@@ -136,6 +137,19 @@ function Recovery({ missing, onScan, onAddPhoto, onType }: { missing: string[]; 
   );
 }
 
+/** 질환을 등록하면 추천 상품 대신 보여 준다. */
+function VetQuestions({ questions }: { questions: string[] }) {
+  return (
+    <section aria-labelledby="vet-questions" className="mt-12">
+      <h2 id="vet-questions" className="text-[20px] font-bold">수의사에게 물어볼 내용</h2>
+      <p className="mt-1 text-[15px] leading-relaxed text-muted">질환이 있으면 상품을 추천하지 않아요. 제품 포장이나 성분표를 보여 주며 물어보세요.</p>
+      <ul className={`mt-4 divide-y divide-line px-4 ${card}`}>
+        {questions.map((question) => <li key={question} className="py-4 text-[16px] leading-relaxed">{question}</li>)}
+      </ul>
+    </section>
+  );
+}
+
 /** 판독 기준의 출처. 눌렀을 때만 출처 목록과 검수 상태를 보여 준다. */
 function Sources() {
   const [open, setOpen] = useState(false);
@@ -188,6 +202,7 @@ export function ResultScreen(props: Props) {
   const [editing, setEditing] = useState(false);
   const values = useRef<HTMLElement>(null);
   const missing = own && source !== 'sample' ? missingParts(label) : [];
+  const questions = vetQuestions(assessment);
   const tone = TONE[assessment.status];
   const dog = [profile.breed?.name ?? '견종 모름', profile.age === null ? '나이 모름' : `${profile.age}세`].join(' · ');
 
@@ -260,7 +275,9 @@ export function ResultScreen(props: Props) {
         )}
       </section>
 
-      {own && missing.length === 0 && assessment.status !== 'green' && <Recommended label={label} profile={profile} />}
+      {own && missing.length === 0 && assessment.status !== 'green' && (
+        questions.length > 0 ? <VetQuestions questions={questions} /> : <Recommended label={label} profile={profile} />
+      )}
 
       {own ? (
         <button type="button" className={`${primary} mt-14`} onClick={own.onScan}>다른 제품 스캔하기</button>
