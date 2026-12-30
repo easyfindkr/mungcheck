@@ -156,8 +156,11 @@ export const getReaderNames = () => getReaders().map((reader) => reader.name);
 // 확인용으로 한 번 더 읽는 데 쓰는 시간. 넘으면 한 번만 읽은 결과로 본다.
 const CHECK_DEADLINE_MS = 25_000;
 
+// Groq은 temperature 0이라 같은 사진에 같은 답을 되풀이한다. 지어낸 원료도 두 번 똑같이 나오므로 확인한 것으로 보지 않는다.
+export const isIndependent = (first: string, second: string) => first !== second || first.startsWith('gemini-');
+
 /** 같은 사진을 동시에 두 번 읽어 맞춰 본다. 확인용은 한도가 적은 모델까지 부르지 않는다. */
-export async function extractLabel(image: LabelImage): Promise<{ label: Label; agreed: boolean }> {
+export async function extractLabel(image: LabelImage): Promise<{ label: Label; agreed: boolean; readers: string[] }> {
   const readers = new Map(getReaders().map((reader) => [reader.name, reader]));
   if (readers.size === 0) throw new ExtractionError('GEMINI_API_KEY and GROQ_API_KEY are not set');
   const names = [...readers.keys()];
@@ -169,11 +172,15 @@ export async function extractLabel(image: LabelImage): Promise<{ label: Label; a
       return label;
     }, options);
     console.info('Label read:', JSON.stringify({ purpose, model, ms: Date.now() - startedAt, attempts }));
-    return result;
+    return { label: result, model };
   };
   const check = read(names.slice(0, 2), 'check', { deadlineMs: CHECK_DEADLINE_MS }).catch((error) => {
     console.warn('Label check failed:', error);
     return null;
   });
-  return checkReadings(await read(names, 'read'), await check);
+  const [first, second] = await Promise.all([read(names, 'read'), check]);
+  return {
+    ...checkReadings(first.label, second && isIndependent(first.model, second.model) ? second.label : null),
+    readers: [first.model, ...(second ? [second.model] : [])],
+  };
 }
