@@ -74,12 +74,12 @@ export function DiseaseQuestions({ profile, onAnswer }: { profile: DogProfile; o
           <button type="button" aria-expanded={sources} onClick={() => setSources(!sources)} className={`-my-3 px-1 py-3 font-semibold underline underline-offset-4 ${focus}`}>출처</button>
         </p>
         {sources && (
-          <p className="pb-1">
+          <p className="pb-2 pt-1.5">
             출처:{' '}
             {guide.sources.map(({ name, url }, i) => (
               <Fragment key={name}>
                 {i > 0 && ', '}
-                {url ? <a href={url} target="_blank" rel="noreferrer" title="원문 보기" className={`-my-3 inline-block rounded py-3 ${focus}`}>{name}</a> : name}
+                {url ? <a href={url} target="_blank" rel="noreferrer" title="원문 보기" className={`-mb-4 inline-block rounded pb-4 ${focus}`}>{name}</a> : name}
               </Fragment>
             ))}
           </p>
