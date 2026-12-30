@@ -8,7 +8,7 @@ export function shareText(label: Label, assessment: Assessment, profile: DogProf
   const { label: verdict, summary } = STATUS_TEXT[assessment.status];
   const reasons = assessment.findings.map((f) => `- ${STATUS_TEXT[f.status].label} · ${f.title}`);
   return [
-    `[멍체크] ${verdict}`,
+    `[얌얌체크] ${verdict}`,
     `제품: ${label.productName ?? UNKNOWN_PRODUCT}`,
     `판정 조건: ${summarizeProfile(profile) || '등록한 질환이나 알레르기 없음'}`,
     '',

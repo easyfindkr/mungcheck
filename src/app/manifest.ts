@@ -4,8 +4,8 @@ import type { MetadataRoute } from 'next';
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: '/',
-    name: '멍체크',
-    short_name: '멍체크',
+    name: '얌얌체크',
+    short_name: '얌얌체크',
     description: '간식과 사료의 성분표를 찍으면 우리 아이의 질환과 알레르기에 맞춰 살펴볼 점을 알려 드립니다.',
     lang: 'ko',
     start_url: '/',

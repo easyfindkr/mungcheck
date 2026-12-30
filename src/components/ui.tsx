@@ -85,7 +85,7 @@ export function Brand() {
   return (
     <span className="flex items-center gap-2.5 text-[18px] font-bold">
       <Signal status="all" size={6} />
-      멍체크
+      얌얌체크
     </span>
   );
 }

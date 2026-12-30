@@ -15,7 +15,7 @@ const AI_FAILURES: Partial<Record<FailureKind, [message: string, status: number]
   busy: ['AI 서버가 붐벼 성분표를 읽지 못했습니다. 잠시 뒤 다시 시도해 주세요.', 503],
   timeout: ['AI 응답이 너무 늦어 성분표를 읽지 못했습니다. 다시 시도해 주세요.', 503],
   rate: ['짧은 시간에 판독 요청이 많아 성분표를 읽지 못했습니다. 1분쯤 뒤 다시 시도해 주세요.', 503],
-  daily: ['오늘은 이용자가 많아 멍체크 전체가 읽을 수 있는 사진 수를 모두 썼습니다. 한국 시간 오후 5시 이후에 다시 시도해 주세요. 제품 이름으로 찾기는 계속 쓸 수 있습니다.', 429],
+  daily: ['오늘은 이용자가 많아 얌얌체크 전체가 읽을 수 있는 사진 수를 모두 썼습니다. 한국 시간 오후 5시 이후에 다시 시도해 주세요. 제품 이름으로 찾기는 계속 쓸 수 있습니다.', 429],
 };
 
 const fail = (error: string, status: number, code?: 'limit_guest' | 'limit_member') => NextResponse.json({ error, code }, { status });

@@ -4,8 +4,8 @@ import type { ReactNode } from 'react';
 import { Brand, focus } from '@/components/ui';
 
 export const metadata: Metadata = {
-  title: '개인정보 처리방침 | 멍체크',
-  description: '멍체크가 다루는 정보와 보관 기간, 지우는 방법을 알려 드립니다.',
+  title: '개인정보 처리방침 | 얌얌체크',
+  description: '얌얌체크가 다루는 정보와 보관 기간, 지우는 방법을 알려 드립니다.',
 };
 
 const OPERATOR = { name: '연홍석', email: 'easyfind.kr@gmail.com', effectiveDate: '2026년 12월 30일' };
@@ -40,12 +40,12 @@ export default function PrivacyPage() {
       <header className="flex min-h-11 items-center pb-10 pt-6"><Brand /></header>
       <main className="pb-14 text-[15px] leading-relaxed text-body">
         <h1 className="text-[28px] font-bold leading-tight tracking-[-0.02em] text-ink">개인정보 처리방침</h1>
-        <p className="mt-5">멍체크는 로그인하지 않아도 쓸 수 있고, 서비스에 필요한 정보만 다룹니다.</p>
+        <p className="mt-5">얌얌체크는 로그인하지 않아도 쓸 수 있고, 서비스에 필요한 정보만 다룹니다.</p>
 
         <Section title="1. 다루는 정보와 쓰는 곳">
           <Items
             rows={[
-              ['성분표 사진', '제품명과 성분을 읽는 데 씁니다. 멍체크는 원본 사진을 저장하지 않습니다. 같은 사진을 두 번 세지 않으려고, 사진으로 되돌릴 수 없는 확인 값만 남깁니다.'],
+              ['성분표 사진', '제품명과 성분을 읽는 데 씁니다. 얌얌체크는 원본 사진을 저장하지 않습니다. 같은 사진을 두 번 세지 않으려고, 사진으로 되돌릴 수 없는 확인 값만 남깁니다.'],
               ['반려견 정보', '견종, 나이, 질환, 알레르기, 피하고 싶은 원료는 지금 쓰는 브라우저에 저장합니다. 판정과 추천을 할 때 질환과 알레르기, 피하고 싶은 원료를 서버로 보내지만 서버에 저장하지 않습니다.'],
               ['스캔 기록', '확인한 제품의 성분과 판정, 확인한 때를 저장합니다. 로그인하지 않으면 임의로 만든 번호로, 로그인하면 계정으로 구분합니다.'],
               ['로그인 정보(선택)', 'Google로 로그인하면 이메일 주소, 이름, 프로필 사진 주소, Google 계정 번호를 받습니다. 카카오로 로그인하면 닉네임과 회원 번호를 받고, 이메일은 받지 않습니다. 본인의 기록을 구분하고 어느 계정으로 로그인했는지 보여 주는 데 씁니다. 비밀번호는 받지 않습니다.'],
@@ -58,7 +58,7 @@ export default function PrivacyPage() {
 
         <Section title="2. AI가 읽는 사진">
           <p>사진은 Google의 Gemini로 보내 글자를 읽습니다. 지금 쓰는 무료 서비스에서는 보낸 사진과 읽은 결과를 Google이 자사 제품 개선과 AI 학습에 쓸 수 있습니다. 반려견 정보와 로그인 정보는 Gemini로 보내지 않습니다.</p>
-          <p>원하지 않으면 사진을 찍지 말고 스캔 화면의 &lsquo;제품 이름으로 찾기&rsquo;를 써 주세요. 이미 보낸 사진은 멍체크가 저장하지 않아 따로 찾거나 지울 수 없습니다.</p>
+          <p>원하지 않으면 사진을 찍지 말고 스캔 화면의 &lsquo;제품 이름으로 찾기&rsquo;를 써 주세요. 이미 보낸 사진은 얌얌체크가 저장하지 않아 따로 찾거나 지울 수 없습니다.</p>
           <p>AI가 잘못 읽을 수 있습니다. 결과 화면의 수정 버튼으로 고칠 수 있고, 잘못된 내용은 아래 문의처로 알려 주세요.</p>
         </Section>
 
@@ -66,7 +66,7 @@ export default function PrivacyPage() {
           <Items
             rows={[
               ['스캔 기록', '기록 화면에서 지우거나 계정을 삭제하면 바로 지웁니다.'],
-              ['로그인 정보', '기록 화면의 ‘계정 삭제’를 누르면 스캔 기록과 함께 바로 지웁니다. 카카오로 로그인했으면 카카오와의 연결도 끊습니다. 카카오에서만 연결을 끊으면 멍체크의 기록은 남으니, 지우려면 ‘계정 삭제’를 눌러 주세요.'],
+              ['로그인 정보', '기록 화면의 ‘계정 삭제’를 누르면 스캔 기록과 함께 바로 지웁니다. 카카오로 로그인했으면 카카오와의 연결도 끊습니다. 카카오에서만 연결을 끊으면 얌얌체크의 기록은 남으니, 지우려면 ‘계정 삭제’를 눌러 주세요.'],
               ['브라우저에 저장한 정보', '브라우저의 방문 기록과 사이트 데이터를 지우면 사라집니다.'],
             ]}
           />
@@ -87,7 +87,7 @@ export default function PrivacyPage() {
         </Section>
 
         <Section title="5. 쇼핑몰 링크와 공유 링크">
-          <p>추천 제품의 링크를 누르면 쿠팡으로 이동합니다. 멍체크는 반려견 정보나 로그인 정보를 쿠팡에 보내지 않습니다. 이동한 뒤에는 쿠팡의 개인정보 처리방침이 적용됩니다.</p>
+          <p>추천 제품의 링크를 누르면 쿠팡으로 이동합니다. 얌얌체크는 반려견 정보나 로그인 정보를 쿠팡에 보내지 않습니다. 이동한 뒤에는 쿠팡의 개인정보 처리방침이 적용됩니다.</p>
           <p>결과를 공유하면 링크 안에 제품 성분과 등록한 질환, 알레르기가 들어가고, 링크를 받은 사람은 누구나 볼 수 있습니다.</p>
         </Section>
 
@@ -112,7 +112,7 @@ export default function PrivacyPage() {
           <p>내용이 바뀌면 이 화면에서 미리 알려 드립니다.</p>
         </Section>
 
-        <Link href="/" className={`mt-10 inline-flex min-h-11 items-center text-[15px] ${link}`}>멍체크로 돌아가기</Link>
+        <Link href="/" className={`mt-10 inline-flex min-h-11 items-center text-[15px] ${link}`}>얌얌체크로 돌아가기</Link>
       </main>
     </div>
   );

@@ -36,7 +36,7 @@ export function disclosures(offers: (Offer | null)[]): string[] {
     const host = new URL(offer.url).hostname;
     if (/(^|\.)(coupang\.com|coupa\.ng)$/.test(host)) return ['이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.'];
     if (/(^|\.)naver\.(com|me)$/.test(host)) return ['이 추천은 네이버 쇼핑 커넥트 활동의 일환으로, 판매 발생 시 수수료를 제공받습니다.'];
-    return ['아래 링크로 구매하면 멍체크가 수수료를 받습니다.'];
+    return ['아래 링크로 구매하면 얌얌체크가 수수료를 받습니다.'];
   });
   return [...new Set(texts)];
 }

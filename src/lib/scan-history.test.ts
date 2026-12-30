@@ -48,7 +48,7 @@ test('사용자가 바뀌면 기록을 지우지 않고 다시 올린다', () =>
 test('공유 글에 판정, 조건, 이유, 수의사 안내가 들어간다', () => {
   const profile = { ...EMPTY_PROFILE, allergies: ['chicken' as const], conditions: ['pancreatitis' as const] };
   const text = shareText(label, assess(label, toPetProfile(profile)), profile, 'https://example.com');
-  for (const part of ['[멍체크] 급여 주의', '판정 조건: 췌장염, 닭고기 알레르기', '- 급여 주의 · 닭고기 포함', '수의사에게 확인', 'https://example.com']) assert.ok(text.includes(part), part);
+  for (const part of ['[얌얌체크] 급여 주의', '판정 조건: 췌장염, 닭고기 알레르기', '- 급여 주의 · 닭고기 포함', '수의사에게 확인', 'https://example.com']) assert.ok(text.includes(part), part);
   assert.match(shareText(label, assess(label, toPetProfile(EMPTY_PROFILE)), EMPTY_PROFILE, ''), /주의사항이 발견되지 않았습니다/);
 });
 

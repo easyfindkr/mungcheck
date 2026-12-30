@@ -2,10 +2,10 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "멍체크 | 반려견 간식 성분 확인",
+  title: "얌얌체크 | 반려견 간식 성분 확인",
   description: "간식과 사료의 성분표를 찍으면 우리 아이의 질환과 알레르기에 맞춰 살펴볼 점을 알려 드립니다.",
-  applicationName: "멍체크",
-  appleWebApp: { capable: true, title: "멍체크" },
+  applicationName: "얌얌체크",
+  appleWebApp: { capable: true, title: "얌얌체크" },
 };
 
 export const viewport: Viewport = {

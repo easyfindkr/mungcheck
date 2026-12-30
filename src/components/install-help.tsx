@@ -23,7 +23,7 @@ export function InstallHelp() {
         onClick={() => (way === 'prompt' ? void installStore.prompt() : setOpen(!open))}
         className={`min-h-11 text-[14px] font-semibold text-muted underline underline-offset-4 ${focus}`}
       >
-        홈 화면에 멍체크 추가하기
+        홈 화면에 얌얌체크 추가하기
       </button>
       {open && way !== 'prompt' && (
         <div className={`mb-3 mt-1 p-5 text-left text-[15px] leading-relaxed text-body ${card}`}>
@@ -39,7 +39,7 @@ export function InstallHelp() {
               {STEPS[way].map((step) => <li key={step}>{step}</li>)}
             </ol>
           )}
-          {way === 'iphone' && <p className="mt-3 text-[14px] text-muted">iPhone에서는 홈 화면의 멍체크와 Safari의 기록이 따로 저장됩니다. 로그인하면 두 곳에서 같은 기록을 볼 수 있습니다.</p>}
+          {way === 'iphone' && <p className="mt-3 text-[14px] text-muted">iPhone에서는 홈 화면의 얌얌체크와 Safari의 기록이 따로 저장됩니다. 로그인하면 두 곳에서 같은 기록을 볼 수 있습니다.</p>}
         </div>
       )}
     </div>
