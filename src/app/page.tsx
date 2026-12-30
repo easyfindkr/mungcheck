@@ -1,12 +1,14 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { HistoryScreen } from '@/components/history-screen';
 import { MergeScreen } from '@/components/merge-screen';
 import { ProfileScreen } from '@/components/profile-screen';
 import { ResultScreen, type LabelSource } from '@/components/result-screen';
 import { ScanScreen } from '@/components/scan-screen';
-import { Header, type Screen } from '@/components/ui';
+import { focus, Header, type Screen } from '@/components/ui';
+import { accountStore } from '@/lib/account';
 import { FALLBACK_BREEDS, loadBreeds, type Breed } from '@/lib/breeds';
 import { historyStore } from '@/lib/history-store';
 import { parseLabel, type Label } from '@/lib/label';
@@ -23,6 +25,7 @@ type Result = Reading & { assessment: Assessment };
 export default function MungCheckApp() {
   const profile = useSyncExternalStore(profileStore.subscribe, profileStore.get, profileStore.getServer);
   const { history, synced } = useSyncExternalStore(historyStore.subscribe, historyStore.get, historyStore.getServer);
+  const account = useSyncExternalStore(accountStore.subscribe, accountStore.get, accountStore.getServer);
   const [breeds, setBreeds] = useState<Breed[]>(FALLBACK_BREEDS);
   const [screen, setScreen] = useState<Screen>('profile');
   const [reading, setReading] = useState<Reading | null>(null);
@@ -39,7 +42,8 @@ export default function MungCheckApp() {
 
   useEffect(() => {
     loadBreeds().then(setBreeds, () => {});
-    void historyStore.sync();
+    // 로그인 화면에서 돌아오면 로그인 버튼이 있던 기록 화면을 연다.
+    accountStore.start().then((returned) => returned && setScreen('history'), () => {});
     return () => job.current?.abort();
   }, []);
 
@@ -140,6 +144,8 @@ export default function MungCheckApp() {
       return;
     }
     reset();
+    // 다른 기기에서 저장하거나 지운 기록을 가져온다.
+    if (next === 'history') void historyStore.sync();
     show(next);
   };
 
@@ -217,6 +223,7 @@ export default function MungCheckApp() {
         <HistoryScreen
           entries={history.entries}
           synced={synced}
+          account={account}
           busy={busy}
           error={error}
           onOpen={({ id, label }) => assessLabel({ id, label, source: 'history' })}
@@ -224,6 +231,9 @@ export default function MungCheckApp() {
           onScan={() => go('scan')}
         />
       )}
+      <footer className="pb-8 text-center">
+        <Link href="/privacy" className={`inline-flex min-h-11 items-center text-[13px] text-faint underline underline-offset-4 ${focus}`}>개인정보 처리방침</Link>
+      </footer>
     </div>
   );
 }

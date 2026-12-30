@@ -43,7 +43,7 @@ Vercel에서 Production과 Preview 둘 다에 넣고, 바꾼 뒤에는 새로 �
 | --- | --- |
 | `GEMINI_API_KEY` | 성분표 판독 |
 | `GROQ_API_KEY`, `GROQ_MODEL` | 둘 다 넣을 때만 쓰는 예비 판독. `qwen/qwen3.8-27b`는 작은 한글에서 없는 원료를 지어내 끔. 다시 쓰면 스캔 화면의 전송 안내에 Groq을 적어야 함 |
-| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | 견종 목록과 스캔 기록 |
+| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | 견종 목록, 스캔 기록, 선택 로그인 |
 | `GEMINI_MODEL`, `GEMINI_FALLBACK_MODELS` | 선택 사항. 판독 모델을 바꿀 때만 사용 |
 
 ## 판독 기준 고치기
@@ -71,3 +71,11 @@ Vercel에서 Production과 Preview 둘 다에 넣고, 바꾼 뒤에는 새로 �
 - 구매처가 있으면 `seller`(예: 쿠팡)와 `purchase_url`을 함께 넣습니다. 수수료를 받는 링크면 `affiliate`를 `true`로 둡니다. 화면에 수수료 안내가 나옵니다.
 - 그만 추천하려면 `active`를 `false`로 바꿉니다.
 - 미리보기에서는 등록한 제품이 없을 때 가상 제품을 "예시"로 표시해 보여 줍니다. 공개 사이트에는 나오지 않습니다.
+
+## 선택 로그인
+
+- 로그인하지 않아도 모든 기능을 씁니다. Supabase에서 Google 로그인을 켜면 기록 화면에 로그인 버튼이 나오고, 끄면 사라집니다.
+- 로그인하면 이 브라우저의 기록을 계정에 올린 뒤 이전 익명 사용자를 지웁니다(`src/lib/account.ts`).
+- 계정 삭제에는 `supabase/migrations/20261230113000_delete_own_account.sql`이 필요합니다.
+- Authentication의 Redirect URLs에 앱 주소가 있어야 로그인 뒤 돌아옵니다. 도메인을 바꾸면 여기에도 더합니다.
+- 공개하기 전에 `src/app/privacy/page.tsx`의 운영자, 문의처, 시행일을 채웁니다.

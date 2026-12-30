@@ -2,7 +2,9 @@
 
 import { useState } from 'react';
 import type { Status } from '@/lib/assessment-rules';
+import type { AccountState } from '@/lib/account';
 import { groupByProduct, type HistoryEntry } from '@/lib/scan-history';
+import { AccountCard } from './account-card';
 import { Chip, ErrorNote, focus, PageTitle, primary, TONE } from './ui';
 
 const ORDER: Status[] = ['green', 'amber', 'red', 'gray'];
@@ -11,6 +13,7 @@ const formatDate = (iso: string) => new Date(iso).toLocaleDateString('ko-KR', { 
 type Props = {
   entries: HistoryEntry[];
   synced: boolean;
+  account: AccountState;
   busy: boolean;
   error: string | null;
   onOpen: (entry: HistoryEntry) => void;
@@ -19,7 +22,7 @@ type Props = {
   onScan: () => void;
 };
 
-export function HistoryScreen({ entries, synced, busy, error, onOpen, onRemove, onScan }: Props) {
+export function HistoryScreen({ entries, synced, account, busy, error, onOpen, onRemove, onScan }: Props) {
   const [filter, setFilter] = useState<Status | null>(null);
   const [confirming, setConfirming] = useState<string | null>(null);
   const products = groupByProduct(entries);
@@ -80,9 +83,10 @@ export function HistoryScreen({ entries, synced, busy, error, onOpen, onRemove, 
           </ul>
         </>
       )}
+      <AccountCard account={account} />
       <p className="mt-6 text-[14px] leading-relaxed text-faint">
         제품의 성분과 판정만 저장하고, 사진과 반려견의 질환 정보는 저장하지 않습니다.{' '}
-        {synced ? '기록은 이 브라우저에서만 볼 수 있으며, 방문 기록을 지우면 다시 볼 수 없습니다.' : '지금은 이 브라우저에만 저장되며, 방문 기록을 지우면 함께 지워집니다.'}
+        {account.signedIn ? '기록은 로그인한 계정에 저장되어 다른 기기에서도 볼 수 있습니다.' : synced ? '기록은 이 브라우저에서만 볼 수 있으며, 방문 기록을 지우면 다시 볼 수 없습니다.' : '지금은 이 브라우저에만 저장되며, 방문 기록을 지우면 함께 지워집니다.'}
       </p>
     </main>
   );

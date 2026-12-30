@@ -1,5 +1,6 @@
-import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import type { SupabaseClient } from '@supabase/supabase-js';
 import { claim, EMPTY_HISTORY, MAX_ENTRIES, mergeRemote, parseEntry, parseHistory, record, remove, type History, type HistoryEntry } from './scan-history.ts';
+import { supabase } from './supabase-client.ts';
 
 // 스캔 기록 저장소. Supabase에 연결할 수 없거나 테이블이 아직 없으면 브라우저 저장만으로 동작한다.
 
@@ -15,15 +16,7 @@ export type HistoryState = {
 const INITIAL: HistoryState = { history: EMPTY_HISTORY, synced: false };
 const listeners = new Set<() => void>();
 let state: HistoryState | null = null;
-let client: SupabaseClient | null = null;
 let syncing: Promise<void> | null = null;
-
-function supabase(): SupabaseClient | null {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  if (!client && url && key) client = createClient(url, key);
-  return client;
-}
 
 function get(): HistoryState {
   if (!state) {
@@ -34,6 +27,12 @@ function get(): HistoryState {
       // 저장소를 쓸 수 없으면 이번 방문 동안만 기억한다.
     }
     state = { history: parseHistory(saved), synced: false };
+    // 다른 탭에서 로그아웃하거나 기록을 바꾸면 이 탭도 따라간다.
+    window.addEventListener('storage', (event) => {
+      if (event.key !== KEY && event.key !== null) return;
+      state = { history: parseHistory(event.newValue), synced: get().synced };
+      listeners.forEach((listener) => listener());
+    });
   }
   return state;
 }
@@ -115,6 +114,10 @@ export const historyStore = {
   save(scan: Omit<HistoryEntry, 'scannedAt'>) {
     set({ ...get(), history: record(get().history, scan, new Date().toISOString()) });
     void sync();
+  },
+  /** 이 브라우저의 기록만 비운다. 계정에 저장된 기록은 그대로다. */
+  clear() {
+    set({ history: EMPTY_HISTORY, synced: false });
   },
   remove(id: string) {
     set({ ...get(), history: remove(get().history, id) });
