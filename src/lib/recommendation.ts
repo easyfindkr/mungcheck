@@ -29,12 +29,12 @@ export function parseOffer({ seller, purchase_url: url, affiliate }: Record<stri
   return { seller: seller.trim(), url, affiliate: affiliate !== false };
 }
 
-/** 제휴 프로그램이 권하는 문구. 추천 영역의 맨 앞에 보여 준다. 수수료를 받는 링크가 없으면 빈 목록이다. */
+/** 제휴 프로그램이 정한 문구. 쿠팡 문구는 반드시 그대로 써야 하므로 바꾸지 않는다. 추천 영역의 맨 앞에 보여 준다. 수수료를 받는 링크가 없으면 빈 목록이다. */
 export function disclosures(offers: (Offer | null)[]): string[] {
   const texts = offers.flatMap((offer) => {
     if (!offer?.affiliate) return [];
     const host = new URL(offer.url).hostname;
-    if (/(^|\.)coupang\.com$/.test(host)) return ['이 추천은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.'];
+    if (/(^|\.)(coupang\.com|coupa\.ng)$/.test(host)) return ['이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.'];
     if (/(^|\.)naver\.(com|me)$/.test(host)) return ['이 추천은 네이버 쇼핑 커넥트 활동의 일환으로, 판매 발생 시 수수료를 제공받습니다.'];
     return ['아래 링크로 구매하면 멍체크가 수수료를 받습니다.'];
   });
