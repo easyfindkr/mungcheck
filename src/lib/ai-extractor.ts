@@ -1,18 +1,20 @@
 import { GoogleGenerativeAI, SchemaType, type EnumStringSchema, type ResponseSchema } from '@google/generative-ai';
+import { tryModels } from './ai-failure.ts';
 import { NUTRIENT_IDS, NUTRIENT_STATES, parseLabel, QUALIFIERS, VISIBILITIES, type Label } from './label.ts';
-import { withRetry } from './retry.ts';
 
 // 성분표 사진에서 글자와 숫자만 옮겨 적는다. 안전 여부는 rule-engine.ts가 판단한다.
-// 다른 AI로 바꾸려면 LabelReader를 새로 만들고 getReader()에서 돌려주면 된다.
+// 다른 AI로 바꾸려면 LabelReader를 새로 만들어 getReaders()의 목록에 넣으면 된다. 앞에서부터 쓴다.
 
 export type LabelImage = { base64: string; mimeType: string };
 
-/** 사진을 읽어 label.ts 형식의 JSON을 돌려주는 AI */
-type LabelReader = (image: LabelImage) => Promise<unknown>;
+/** 사진을 읽어 label.ts 형식의 JSON을 돌려주는 AI. name은 모델 이름이다. */
+type LabelReader = { name: string; read: (image: LabelImage) => Promise<unknown> };
 
 export class ExtractionError extends Error {}
 
 const DEFAULT_GEMINI_MODEL = 'gemini-3.6-flash';
+// 앞 모델이 붐비거나 한도가 찼을 때 차례로 쓴다. GEMINI_FALLBACK_MODELS에 쉼표로 적어 바꾸고, 비워 두면 쓰지 않는다.
+const DEFAULT_FALLBACK_MODELS = 'gemini-3.8-flash,gemini-3.5-flash-lite';
 const TIMEOUT_MS = 45_000;
 
 const PROMPT = `
@@ -64,29 +66,37 @@ const RESPONSE_SCHEMA: ResponseSchema = {
   required: ['productName', 'ingredientsVisibility', 'analysisVisibility', 'ingredients', 'nutrients'],
 };
 
-function createGeminiReader(apiKey: string): LabelReader {
-  const model = new GoogleGenerativeAI(apiKey).getGenerativeModel(
-    {
-      model: process.env.GEMINI_MODEL || DEFAULT_GEMINI_MODEL,
-      generationConfig: { responseMimeType: 'application/json', responseSchema: RESPONSE_SCHEMA },
+function createGeminiReaders(apiKey: string): LabelReader[] {
+  const client = new GoogleGenerativeAI(apiKey);
+  const names = [
+    process.env.GEMINI_MODEL || DEFAULT_GEMINI_MODEL,
+    ...(process.env.GEMINI_FALLBACK_MODELS ?? DEFAULT_FALLBACK_MODELS).split(','),
+  ];
+  return [...new Set(names.map((name) => name.trim()).filter(Boolean))].map((name) => ({
+    name,
+    async read({ base64, mimeType }) {
+      const { response } = await client
+        .getGenerativeModel(
+          { model: name, generationConfig: { responseMimeType: 'application/json', responseSchema: RESPONSE_SCHEMA } },
+          { timeout: TIMEOUT_MS }
+        )
+        .generateContent([PROMPT, { inlineData: { data: base64, mimeType } }]);
+      return JSON.parse(response.text());
     },
-    { timeout: TIMEOUT_MS }
-  );
-  return async ({ base64, mimeType }) => {
-    const { response } = await model.generateContent([PROMPT, { inlineData: { data: base64, mimeType } }]);
-    return JSON.parse(response.text());
-  };
+  }));
 }
 
-function getReader(): LabelReader {
+function getReaders(): LabelReader[] {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) throw new ExtractionError('GEMINI_API_KEY is not set');
-  return createGeminiReader(apiKey);
+  return createGeminiReaders(apiKey);
 }
 
 export async function extractLabel(image: LabelImage): Promise<Label> {
-  const read = getReader();
-  const label = parseLabel(await withRetry(() => read(image)));
+  const readers = new Map(getReaders().map((reader) => [reader.name, reader]));
+  const { result, model, attempts } = await tryModels([...readers.keys()], (name) => readers.get(name)!.read(image));
+  if (attempts.length > 0) console.warn('Label read after fallback:', JSON.stringify({ model, attempts }));
+  const label = parseLabel(result);
   if (!label) throw new ExtractionError('AI response does not match the label format');
   return label;
 }
