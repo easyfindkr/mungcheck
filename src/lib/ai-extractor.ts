@@ -1,4 +1,4 @@
-import { GoogleGenerativeAI, SchemaType, type EnumStringSchema, type GenerationConfig, type ResponseSchema } from '@google/generative-ai';
+import { GoogleGenerativeAI, SchemaType, type EnumStringSchema, type GenerationConfig, type ResponseSchema, type Schema } from '@google/generative-ai';
 import { tryModels } from './ai-failure.ts';
 import { NUTRIENT_IDS, NUTRIENT_STATES, parseLabel, QUALIFIERS, VISIBILITIES, type Label } from './label.ts';
 
@@ -12,9 +12,11 @@ type LabelReader = { name: string; read: (image: LabelImage, signal: AbortSignal
 
 export class ExtractionError extends Error {}
 
-const DEFAULT_GEMINI_MODEL = 'gemini-3.6-flash';
-// 앞 모델이 붐비거나 늦거나 한도가 찼을 때 차례로 쓴다. GEMINI_FALLBACK_MODELS에 쉼표로 적어 바꾸고, 비워 두면 쓰지 않는다.
-const DEFAULT_FALLBACK_MODELS = 'gemini-3.5-flash-lite,gemini-3.8-flash';
+const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
+// GROQ_API_KEY가 있을 때만 Gemini 기본 모델 바로 다음에 쓴다. GROQ_MODEL로 바꾼다.
+const DEFAULT_GROQ_MODEL = 'qwen/qwen3.8-27b';
+// 무료 한도가 적어 맨 뒤에 둔다. GEMINI_FALLBACK_MODELS에 쉼표로 적어 바꾸고, 비워 두면 쓰지 않는다.
+const DEFAULT_FALLBACK_MODELS = 'gemini-3.6-flash,gemini-3.8-flash';
 
 const PROMPT = `
 사진은 반려견 간식이나 사료의 포장입니다. 포장에 인쇄된 내용만 옮겨 적으세요.
@@ -75,13 +77,9 @@ function generationConfig(model: string): GenerationConfig {
   return /^gemini-3.*flash$/.test(model) ? Object.assign(base, { thinkingConfig: { thinkingLevel: 'low' } }) : base;
 }
 
-function createGeminiReaders(apiKey: string): LabelReader[] {
+function createGeminiReaders(apiKey: string, names: string[]): LabelReader[] {
   const client = new GoogleGenerativeAI(apiKey);
-  const names = [
-    process.env.GEMINI_MODEL || DEFAULT_GEMINI_MODEL,
-    ...(process.env.GEMINI_FALLBACK_MODELS ?? DEFAULT_FALLBACK_MODELS).split(','),
-  ];
-  return [...new Set(names.map((name) => name.trim()).filter(Boolean))].map((name) => ({
+  return names.map((name) => ({
     name,
     async read({ base64, mimeType }, signal) {
       const { response } = await client
@@ -92,18 +90,70 @@ function createGeminiReaders(apiKey: string): LabelReader[] {
   }));
 }
 
+/** Gemini용 형식을 Groq이 받는 표준 JSON Schema로 바꾼다. */
+function toJsonSchema(schema: Schema): object {
+  const type = schema.nullable ? [schema.type, 'null'] : schema.type;
+  if (schema.type === SchemaType.ARRAY) return { type, items: toJsonSchema(schema.items) };
+  if (schema.type === SchemaType.OBJECT) {
+    const properties = Object.fromEntries(Object.entries(schema.properties).map(([key, value]) => [key, toJsonSchema(value)]));
+    return { type, properties, required: Object.keys(properties), additionalProperties: false };
+  }
+  return 'enum' in schema ? { type, enum: schema.enum } : { type };
+}
+
+function createGroqReader(apiKey: string, model: string): LabelReader {
+  return {
+    name: model,
+    async read({ base64, mimeType }, signal) {
+      const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+        method: 'POST',
+        signal,
+        headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model,
+          messages: [{
+            role: 'user',
+            content: [
+              { type: 'text', text: PROMPT },
+              { type: 'image_url', image_url: { url: `data:${mimeType};base64,${base64}` } },
+            ],
+          }],
+          response_format: { type: 'json_schema', json_schema: { name: 'label', strict: true, schema: toJsonSchema(RESPONSE_SCHEMA) } },
+          reasoning_effort: 'none',
+          temperature: 0,
+          // 무료 한도가 분당 8,000토큰이라 사진(2,048)과 지시문을 합쳐 넘지 않게 한다.
+          max_completion_tokens: 3500,
+        }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok) throw Object.assign(new Error(data?.error?.message ?? 'Groq request failed'), { status: res.status });
+      return JSON.parse(data?.choices?.[0]?.message?.content);
+    },
+  };
+}
+
+/** 앞에서부터 쓸 순서: Gemini 기본 모델, Groq, 나머지 Gemini 모델. 키가 없는 업체는 건너뛴다. */
 function getReaders(): LabelReader[] {
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) throw new ExtractionError('GEMINI_API_KEY is not set');
-  return createGeminiReaders(apiKey);
+  const { GEMINI_API_KEY, GROQ_API_KEY } = process.env;
+  const names = [
+    process.env.GEMINI_MODEL || DEFAULT_GEMINI_MODEL,
+    ...(process.env.GEMINI_FALLBACK_MODELS ?? DEFAULT_FALLBACK_MODELS).split(','),
+  ];
+  const gemini = GEMINI_API_KEY ? createGeminiReaders(GEMINI_API_KEY, [...new Set(names.map((name) => name.trim()).filter(Boolean))]) : [];
+  const groq = GROQ_API_KEY ? [createGroqReader(GROQ_API_KEY, process.env.GROQ_MODEL || DEFAULT_GROQ_MODEL)] : [];
+  const readers = [...gemini.slice(0, 1), ...groq, ...gemini.slice(1)];
+  if (readers.length === 0) throw new ExtractionError('GEMINI_API_KEY and GROQ_API_KEY are not set');
+  return readers;
 }
 
 export async function extractLabel(image: LabelImage): Promise<Label> {
   const readers = new Map(getReaders().map((reader) => [reader.name, reader]));
   const startedAt = Date.now();
-  const { result, model, attempts } = await tryModels([...readers.keys()], (name, signal) => readers.get(name)!.read(image, signal));
+  const { result, model, attempts } = await tryModels([...readers.keys()], async (name, signal) => {
+    const label = parseLabel(await readers.get(name)!.read(image, signal));
+    if (!label) throw new ExtractionError('AI response does not match the label format');
+    return label;
+  });
   console.info('Label read:', JSON.stringify({ model, ms: Date.now() - startedAt, attempts }));
-  const label = parseLabel(result);
-  if (!label) throw new ExtractionError('AI response does not match the label format');
-  return label;
+  return result;
 }

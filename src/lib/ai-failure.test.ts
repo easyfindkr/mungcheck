@@ -23,6 +23,12 @@ async function run(models: string[], script: Record<string, (Error | 'hang')[]>,
 // Error는 structuredClone에서 status를 잃으므로 배열만 복사한다.
 const copy = <T>(script: Record<string, T[]>) => Object.fromEntries(Object.entries(script).map(([k, v]) => [k, [...v]]));
 
+test('Groq의 한도 오류는 문구로 하루 한도와 분당 한도를 구분한다', () => {
+  const groq = (unit: string) => Object.assign(new Error(`Rate limit reached for model on ${unit}: Limit 100`), { status: 429 });
+  assert.equal(classify(groq('requests per day (RPD)')).kind, 'daily');
+  assert.equal(classify(groq('tokens per minute (TPM)')).kind, 'rate');
+});
+
 test('혼잡, 분당 한도, 하루 한도를 구분한다', () => {
   assert.equal(classify(http(503)).kind, 'busy');
   assert.equal(classify(http(429, MINUTE)).kind, 'rate');
@@ -50,11 +56,13 @@ test('모두 하루 한도이면 하루 한도로 알린다', async () => {
   assert.deepEqual([calls.length, outcome.kind, outcome.code], [2, 'daily', '429D']);
 });
 
-test('다시 해도 소용없는 오류와 형식 오류는 바로 멈춘다', async () => {
-  assert.deepEqual((await run(['a', 'b'], { a: [http(400)] })).calls, ['a']);
-  const broken = new SyntaxError('bad json');
-  const { calls, outcome } = await run(['a', 'b'], { a: [broken] });
-  assert.deepEqual([calls, outcome], [['a'], broken]);
+test('키 오류와 깨진 응답은 같은 모델을 다시 부르지 않고 다음 모델로 넘어간다', async () => {
+  for (const error of [http(401), new SyntaxError('bad json')]) {
+    const { calls, outcome } = await run(['a', 'b'], { a: [error] });
+    assert.deepEqual([calls, outcome.model], [['a', 'b'], 'b']);
+  }
+  const { calls, outcome } = await run(['a'], { a: [new SyntaxError('bad json')] });
+  assert.deepEqual([calls, outcome.kind, outcome.code, outcome.attempts[0].detail], [['a'], 'other', 'X', 'bad json']);
 });
 
 test('첫 모델이 붐비고 다음 모델이 늦어도 세 번째 모델의 답을 쓴다', async () => {

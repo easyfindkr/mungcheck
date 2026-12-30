@@ -3,10 +3,10 @@
 /**
  * busy: 서버 혼잡이나 장애(5xx, 408), timeout: 응답이 너무 늦음,
  * rate: 짧은 시간의 요청 한도(429), daily: 하루 한도(429),
- * no_model: 쓸 수 없는 모델(404), other: 다시 해도 소용없는 오류
+ * no_model: 쓸 수 없는 모델(404), other: 키 오류나 깨진 응답처럼 같은 모델을 다시 불러도 소용없는 오류
  */
 export type FailureKind = 'busy' | 'timeout' | 'rate' | 'daily' | 'no_model' | 'other';
-export type Attempt = { model: string; kind: FailureKind; status: number | null; quota: string | null };
+export type Attempt = { model: string; kind: FailureKind; status: number | null; quota: string | null; detail?: string };
 
 /** 모든 모델이 실패했다. attempts에 모델마다 실패한 이유가 순서대로 있다. */
 export class AllModelsFailed extends Error {
@@ -41,7 +41,7 @@ export function classify(error: unknown): Omit<Attempt, 'model'> {
   const text = typeof message === 'string' ? message : '';
   if (typeof status !== 'number') {
     const timedOut = name === 'AbortError' || /abort|timed? ?out/i.test(text);
-    return { kind: timedOut ? 'timeout' : 'other', status: null, quota: null };
+    return timedOut ? { kind: 'timeout', status: null, quota: null } : { kind: 'other', status: null, quota: null, detail: text.slice(0, 200) };
   }
   if (status === 429) {
     const quota = quotaIds(errorDetails).join(' ') || null;
@@ -49,7 +49,7 @@ export function classify(error: unknown): Omit<Attempt, 'model'> {
     return { kind: /per ?day|daily/i.test(quota ?? text) ? 'daily' : 'rate', status, quota };
   }
   if (status === 408 || status >= 500) return { kind: 'busy', status, quota: null };
-  return { kind: status === 404 ? 'no_model' : 'other', status, quota: null };
+  return { kind: status === 404 ? 'no_model' : 'other', status, quota: null, detail: text.slice(0, 200) };
 }
 
 // 이만큼 기다려도 답이 없으면 다음 모델도 함께 부른다.
@@ -76,7 +76,6 @@ export function tryModels<T>(
     const controller = new AbortController();
     let nextTimer: ReturnType<typeof setTimeout> | undefined;
     let settled = false;
-    let brokenResponse: { error: unknown } | null = null;
 
     const settle = (report: () => void) => {
       settled = true;
@@ -85,7 +84,7 @@ export function tryModels<T>(
       report();
       controller.abort();
     };
-    const giveUp = () => settle(() => reject(brokenResponse ? brokenResponse.error : new AllModelsFailed(attempts)));
+    const giveUp = () => settle(() => reject(new AllModelsFailed(attempts)));
 
     const startNext = () => {
       const next = queue.shift();
@@ -100,12 +99,6 @@ export function tryModels<T>(
           if (settled) return;
           running.delete(model);
           const attempt = { model, ...classify(error) };
-          if (attempt.kind === 'other') {
-            // 다시 해도 소용없으니 새로 부르지 않고, 이미 부른 모델의 답만 기다린다.
-            queue.length = 0;
-            // 응답 형식 오류나 프로그램 오류는 상태 번호가 없다. 원래 오류를 그대로 알린다.
-            if (attempt.status === null) brokenResponse ??= { error };
-          }
           attempts.push(attempt);
           if (attempt.kind === 'busy' && !retry) queue.push({ model, retry: true });
           if (queue.length > 0) schedule(queue[0].retry ? retryMs : 0);
