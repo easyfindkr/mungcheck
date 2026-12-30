@@ -12,7 +12,7 @@ export const STATUS_TEXT: Record<Status, { label: string; summary: string }> = {
 // 수의사와 협의한 뒤 다음 버전에서 문구를 바꾼다.
 export const VET_NOTICE = {
   title: '먹이기 전에 수의사에게 확인하세요',
-  body: '이 결과는 성분표에 표시된 정보를 정리한 참고 자료이며 진단이나 처방이 아닙니다. 질환이나 알레르기가 있거나 약을 먹고 있다면 꼭 수의사와 상의해 주세요.',
+  body: '이 결과는 성분표에 표시된 정보를 정리한 참고 자료이며 진단이나 처방이 아닙니다. 질환이나 알레르기가 있거나 약을 먹고 있다면 수의사와 상의해 주세요.',
 };
 
 export const UNKNOWN_PRODUCT = '제품명을 읽지 못함';

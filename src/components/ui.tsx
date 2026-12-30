@@ -114,10 +114,11 @@ export function Header({ screen, go, canResult }: { screen: Screen; go: (screen:
   );
 }
 
-export function PageTitle({ children, description }: { children: ReactNode; description: string }) {
+/** oneLine은 좁은 화면에서도 제목이 한 줄에 들어가게 글자를 줄인다. */
+export function PageTitle({ children, description, oneLine }: { children: ReactNode; description: string; oneLine?: boolean }) {
   return (
     <>
-      <h1 className="text-[34px] font-bold leading-[1.2] tracking-[-0.02em]">{children}</h1>
+      <h1 className={`${oneLine ? 'whitespace-nowrap text-[min(34px,8.7vw)]' : 'text-[34px]'} font-bold leading-[1.2] tracking-[-0.02em]`}>{children}</h1>
       <p className="mt-4 text-[16px] leading-relaxed text-muted">{description}</p>
     </>
   );

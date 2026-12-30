@@ -85,10 +85,8 @@ export function ScanScreen({ preview, busy, error, onPhoto, onSample, onProduct,
           <br />더 찍어 주세요
         </PageTitle>
       ) : (
-        <PageTitle description="등록성분과 원재료명이 한 장에 들어오면 가장 정확합니다. 글자가 작으면 가까이 찍어 주세요.">
-          포장 뒷면을
-          <br />
-          찍어 주세요
+        <PageTitle oneLine description="등록성분과 원재료명이 한 장에 들어오면 가장 정확합니다. 글자가 작으면 가까이 찍어 주세요.">
+          포장 뒷면을 찍어 주세요
         </PageTitle>
       )}
 

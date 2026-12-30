@@ -106,6 +106,15 @@ const PURINA: Reference = {
   url: 'https://www.purinainstitute.com/sites/default/files/2022-03/Chronic-Pancreatitis-in-Dogs.pdf',
 };
 
+/** 결과 화면 아래에 적는 출처. 규칙의 출처를 바꾸면 함께 고친다. */
+export const PUBLIC_SOURCES: Reference[] = [
+  { ...TUFTS_KIDNEY, name: 'Tufts 수의영양 (신장질환)' },
+  { ...TUFTS_HEART, name: 'Tufts 동물병원 (심장질환)' },
+  { ...PURINA, name: 'Purina Institute (췌장염)' },
+  { name: 'FDA (자일리톨)', url: FDA_XYLITOL },
+  { name: 'AKC (유해 원료)', url: AKC },
+];
+
 const TOXIC_DETAIL = '반려견에게 위험할 수 있는 원료입니다. 이미 먹었다면 바로 동물병원에 문의하세요.';
 const UNREVIEWED_TOXIC_DETAIL =
   '반려견에게 해로울 수 있다고 알려진 원료입니다. 이미 먹었다면 동물병원에 문의하세요.';

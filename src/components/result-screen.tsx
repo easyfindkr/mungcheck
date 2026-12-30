@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { Fragment, useRef, useState } from 'react';
-import type { Status } from '@/lib/assessment-rules';
+import { PUBLIC_SOURCES, type Status } from '@/lib/assessment-rules';
 import { formatNutrient, NUTRIENT_NAMES, type Label, type NutrientId } from '@/lib/label';
 import { missingParts } from '@/lib/label-merge';
 import { describeConversion } from '@/lib/nutrient-conversion';
@@ -11,8 +11,8 @@ import type { Assessment, Finding } from '@/lib/rule-engine';
 import { summarizeProfile, type DogProfile } from '@/lib/saved-profile';
 import { Recommended } from './recommended';
 import { LabelEditor } from './label-editor';
-import { ShareButtons } from './share-buttons';
-import { card, ErrorNote, primary, secondary, Signal, textButton, TONE } from './ui';
+import { ResultActions } from './result-actions';
+import { card, ErrorNote, focus, primary, secondary, Signal, textButton, TONE } from './ui';
 
 export type LabelSource = 'photo' | 'merged' | 'sample' | 'edited' | 'history' | 'product' | 'shared';
 const SOURCE_NOTE: Record<LabelSource, string> = {
@@ -87,7 +87,7 @@ function Ingredients({ label, findings, editable }: { label: Label; findings: Fi
     <>
       <h3 className="mt-8 text-[17px] font-bold">원재료</h3>
       <p className="mt-3 text-[16px] leading-[2]">
-        {label.ingredients.length === 0 && `읽은 원재료가 없습니다. ${editable ? '원재료명이 보이게 다시 찍거나 값 고치기에서 적어 주세요.' : '포장에서 직접 확인해 주세요.'}`}
+        {label.ingredients.length === 0 && `읽은 원재료가 없습니다. ${editable ? '원재료명이 보이게 다시 찍거나 연필 모양의 수정 버튼을 눌러 적어 주세요.' : '포장에서 직접 확인해 주세요.'}`}
         {label.ingredients.map((name, i) => {
           const flag = flags.get(name);
           return (
@@ -130,6 +130,32 @@ function Recovery({ missing, onScan, onAddPhoto, onType }: { missing: string[]; 
   );
 }
 
+/** 판독 기준의 출처. 눌렀을 때만 출처 목록과 검수 상태를 보여 준다. */
+function Sources() {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="mt-8 border-t border-line pt-3 text-[14px] leading-relaxed text-faint">
+      <p>
+        공개 자료(
+        <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className={`min-h-11 px-0.5 font-semibold underline underline-offset-4 ${focus}`}>출처</button>
+        )를 바탕으로 한 판독 기준.
+      </p>
+      {open && (
+        <div className="pb-1">
+          <ul>
+            {PUBLIC_SOURCES.map(({ name, url }) => (
+              <li key={url}>
+                <a href={url} target="_blank" rel="noopener noreferrer" className={`inline-flex min-h-11 items-center underline underline-offset-4 ${focus}`}>{name}</a>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-1">아직 수의학 검수를 받지 않은 기준입니다.</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
 type Props = {
   profile: DogProfile;
   label: Label;
@@ -161,16 +187,22 @@ export function ResultScreen(props: Props) {
   const tone = TONE[assessment.status];
   const dog = [profile.breed?.name ?? '견종 모름', profile.age === null ? '나이 모름' : `${profile.age}세`].join(' · ');
 
+  const shareable = { label, assessment, profile };
+  const about = (
+    <>
+      <p className="text-[17px] font-bold">{own ? dog : '공유받은 결과'}</p>
+      <p className="mt-1 text-[15px] leading-relaxed text-muted">{own ? '' : '판정 조건: '}{summarizeProfile(profile) || '등록한 질환이나 알레르기 없음'}</p>
+      {own && own.watch.length > 0 && <p className="mt-1 text-[14px] leading-relaxed text-faint">살피는 항목(판정에 쓰지 않음): {own.watch.join(', ')}</p>}
+      {!own && <p className="mt-1 text-[14px] leading-relaxed text-faint">이 조건의 반려견에게 맞춘 결과입니다. 다른 반려견에게는 결과가 다를 수 있습니다.</p>}
+    </>
+  );
+
   return (
     <main className="pb-14">
-      <section className="flex items-start justify-between gap-4 border-b border-line pb-5">
-        <div>
-          <p className="text-[17px] font-bold">{own ? dog : '공유받은 결과'}</p>
-          <p className="mt-1 text-[15px] leading-relaxed text-muted">{own ? '' : '판정 조건: '}{summarizeProfile(profile) || '등록한 질환이나 알레르기 없음'}</p>
-          {own && own.watch.length > 0 && <p className="mt-1 text-[14px] leading-relaxed text-faint">살피는 항목(판정에 쓰지 않음): {own.watch.join(', ')}</p>}
-          {!own && <p className="mt-1 text-[14px] leading-relaxed text-faint">이 조건의 반려견에게 맞춘 결과입니다. 다른 반려견에게는 결과가 다를 수 있습니다.</p>}
-        </div>
-        {own && <button type="button" className={`${textButton} -mt-2.5`} onClick={own.onEditProfile}>수정</button>}
+      <section className="border-b border-line pb-5">
+        {own ? (
+          <ResultActions {...shareable} edit={{ name: '반려견 정보 수정', onClick: own.onEditProfile }}>{about}</ResultActions>
+        ) : about}
       </section>
 
       {!own && props.sharedStatus !== assessment.status && (
@@ -209,20 +241,10 @@ export function ResultScreen(props: Props) {
         />
       )}
 
-      {own && missing.length === 0 && assessment.status !== 'green' && <Recommended label={label} profile={profile} />}
-
-      <section aria-labelledby="vet-notice" className="mt-5 rounded-xl border border-ink bg-white p-5">
-        <h2 id="vet-notice" className="text-[17px] font-bold">{VET_NOTICE.title}</h2>
-        <p className="mt-1.5 text-[15px] leading-relaxed text-body">{VET_NOTICE.body}</p>
-      </section>
-
-      {own && <ShareButtons label={label} assessment={assessment} profile={profile} />}
-
       <section ref={values} className="mt-12 scroll-mt-4">
-        <div className="flex items-center justify-between">
+        <ResultActions {...shareable} edit={own && !editing ? { name: '성분 값 수정', onClick: () => setEditing(true) } : undefined}>
           <h2 className="text-[20px] font-bold">추출된 성분</h2>
-          {own && !editing && <button type="button" className={textButton} onClick={() => setEditing(true)}>값 고치기</button>}
-        </div>
+        </ResultActions>
         {own?.error && <ErrorNote>{own.error}</ErrorNote>}
         {own && editing ? (
           <LabelEditor label={label} busy={own.busy} onSave={own.onEditLabel} onClose={() => setEditing(false)} />
@@ -235,14 +257,20 @@ export function ResultScreen(props: Props) {
         )}
       </section>
 
+      {own && missing.length === 0 && assessment.status !== 'green' && <Recommended label={label} profile={profile} />}
+
       {own ? (
         <button type="button" className={`${primary} mt-14`} onClick={own.onScan}>다른 제품 스캔하기</button>
       ) : (
         <Link href="/" className={`${primary} mt-14 flex items-center justify-center`}>내 반려견 간식 확인하기</Link>
       )}
-      <p className="mt-8 border-t border-line pt-5 text-[14px] leading-relaxed text-faint">
-        공개 자료를 바탕으로 한 판독 기준이며, 아직 수의학 검수를 받지 않았습니다.
-      </p>
+
+      <section aria-labelledby="vet-notice" className="mt-5 rounded-xl border border-ink bg-white p-5">
+        <h2 id="vet-notice" className="text-[17px] font-bold">{VET_NOTICE.title}</h2>
+        <p className="mt-1.5 text-[15px] leading-relaxed text-body">{VET_NOTICE.body}</p>
+      </section>
+
+      <Sources />
     </main>
   );
 }

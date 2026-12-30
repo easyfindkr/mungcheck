@@ -34,7 +34,7 @@ export function Recommended({ label, profile }: { label: Label; profile: DogProf
     <section aria-labelledby="recommended" className="mt-10">
       <h2 id="recommended" className="text-[20px] font-bold">대신 살펴볼 제품</h2>
       {notices.length > 0 && (
-        <p className="mt-2 text-[15px] font-semibold leading-relaxed text-ink">[광고] {notices.join(' ')} 수수료는 추천 순서에 영향을 주지 않습니다.</p>
+        <p className="mt-2 text-[13px] leading-relaxed text-body">[광고] {notices.join(' ')}</p>
       )}
       {example && (
         <p className="mt-3 rounded-lg bg-unknown-soft px-4 py-3 text-[15px] leading-relaxed text-unknown-text">
@@ -61,7 +61,7 @@ export function Recommended({ label, profile }: { label: Label; profile: DogProf
                     rel="sponsored nofollow noopener noreferrer"
                     className={`mt-4 flex min-h-12 items-center justify-center rounded-lg border border-line-strong px-4 text-[15px] font-semibold transition-colors hover:border-ink ${focus}`}
                   >
-                    {offer.seller}에서 보기{offer.affiliate && ' (광고)'}
+                    {offer.seller}에서 보기
                   </a>
                 )}
               </li>
