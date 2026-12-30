@@ -68,8 +68,13 @@ test('출처가 불분명한 동물성 원료는 확인 필요다', () => {
   }
 });
 
-test('급여 주의 목록에 없는 유해 가능 원료를 주의사항 없음으로 두지 않는다', () => {
-  for (const name of ['양파분말', '마늘', '마카다미아']) assert.equal(assess(label([name]), profile()).status, 'gray', name);
+test('양파, 마늘, 마카다미아는 급여 주의이고 대파와 부추는 확인 필요다', () => {
+  for (const name of ['양파', '양파분말', '건조 양파', '어니언 파우더', '마늘', '마늘추출물', '흑마늘', '갈릭파우더', 'Garlic powder', 'dried onions', '마카다미아', 'macadamia nuts']) {
+    const { status, findings } = assess(label(['고구마', name]), profile());
+    assert.deepEqual([status, findings.length], ['red', 1], name);
+  }
+  for (const name of ['대파', '쪽파', '부추분말', 'chives']) assert.equal(assess(label([name]), profile()).status, 'gray', name);
+  for (const name of ['양파 무첨가', '마늘 불포함']) assert.equal(assess(label([name]), profile()).status, 'green', name);
 });
 
 test('원재료명을 다 읽지 못하면 주의사항 없음이 될 수 없다', () => {

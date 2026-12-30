@@ -9,7 +9,7 @@ import type { AllergenId, ConditionId } from './profile.ts';
 // 나머지는 확인 필요로 둔다. 수치가 기준보다 낮다는 이유로 녹색 판정을 내리지 않는다.
 // 근거 정리: https://claude.ai/artifact/R8YFqP8xH8MdEDDqmYUd8H
 
-const RULE_VERSION = '2026-12-30.4';
+const RULE_VERSION = '2026-12-30.5';
 
 export type Status = 'red' | 'gray' | 'amber' | 'green';
 
@@ -91,6 +91,7 @@ export type Rule = {
 export type RuleSet = { rules: Rule[]; version: string };
 
 const PRD = '기획서 v1.0';
+const DECISION = '제품 책임자 결정 2026-12-30';
 const OWNER = '제품 책임자 요청 2026-12-30';
 const FDA_XYLITOL = 'https://www.fda.gov/animal-veterinary/animal-health-literacy/paws-xylitol-toxic-dogs';
 const AKC = 'https://www.akc.org/expert-advice/health/dont-feed-your-dog-these-foods-fda-warns';
@@ -134,9 +135,27 @@ export const RULES: Rule[] = [
   { id: 'toxic-xylitol', target: { kind: 'all' }, check: { kind: 'ingredient', ingredient: 'xylitol' }, status: 'red', detail: TOXIC_DETAIL, source: FDA_XYLITOL, reviewedAt: null },
   { id: 'toxic-grape', target: { kind: 'all' }, check: { kind: 'ingredient', ingredient: 'grape' }, status: 'red', detail: TOXIC_DETAIL, source: `${PRD}, ${AKC}`, reviewedAt: null },
   { id: 'toxic-chocolate', target: { kind: 'all' }, check: { kind: 'ingredient', ingredient: 'chocolate' }, status: 'red', detail: TOXIC_DETAIL, source: `${PRD}, ${AKC}`, reviewedAt: null },
+  // 제품 책임자 결정(2026-12-30)으로 급여 주의
+  {
+    id: 'toxic-onion-garlic',
+    target: { kind: 'all' },
+    check: { kind: 'ingredient_terms', name: '양파·마늘', terms: ['양파', '어니언', '마늘', '갈릭', 'onion', 'onions', 'garlic'] },
+    status: 'red',
+    detail: TOXIC_DETAIL,
+    source: `${DECISION}, ${AKC}`,
+    reviewedAt: null,
+  },
   // 기획서의 급여 주의 목록에 없는 원료다. 분류를 정하기 전까지 확인 필요로 둔다.
-  { id: 'toxic-allium', target: { kind: 'all' }, check: { kind: 'ingredient', ingredient: 'allium' }, status: 'gray', detail: UNREVIEWED_TOXIC_DETAIL, source: AKC, reviewedAt: null },
-  { id: 'toxic-macadamia', target: { kind: 'all' }, check: { kind: 'ingredient', ingredient: 'macadamia' }, status: 'gray', detail: UNREVIEWED_TOXIC_DETAIL, source: AKC, reviewedAt: null },
+  {
+    id: 'toxic-allium',
+    target: { kind: 'all' },
+    check: { kind: 'ingredient_terms', name: '대파·부추류', terms: ['대파', '쪽파', '부추', 'leek', 'leeks', 'chive', 'chives'] },
+    status: 'gray',
+    detail: UNREVIEWED_TOXIC_DETAIL,
+    source: AKC,
+    reviewedAt: null,
+  },
+  { id: 'toxic-macadamia', target: { kind: 'all' }, check: { kind: 'ingredient', ingredient: 'macadamia' }, status: 'red', detail: TOXIC_DETAIL, source: `${DECISION}, ${AKC}`, reviewedAt: null },
   allergyRule('chicken'),
   allergyRule('beef'),
   allergyRule('gluten'),
