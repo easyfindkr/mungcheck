@@ -5,13 +5,15 @@ import type { Status } from '@/lib/assessment-rules';
 import type { AccountState } from '@/lib/account';
 import { groupByProduct, type HistoryEntry } from '@/lib/scan-history';
 import { AccountCard } from './account-card';
-import { Chip, ErrorNote, focus, PageTitle, primary, TONE } from './ui';
+import { Chip, ErrorNote, focus, PageTitle, primary, verdictTone } from './ui';
 
 const ORDER: Status[] = ['green', 'amber', 'red', 'gray'];
 const formatDate = (iso: string) => new Date(iso).toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' });
 
 type Props = {
   entries: HistoryEntry[];
+  /** 지금 등록한 알레르기와 질환이 없는지 */
+  unchecked: boolean;
   synced: boolean;
   account: AccountState;
   busy: boolean;
@@ -22,7 +24,7 @@ type Props = {
   onScan: () => void;
 };
 
-export function HistoryScreen({ entries, synced, account, busy, error, onOpen, onRemove, onScan }: Props) {
+export function HistoryScreen({ entries, unchecked, synced, account, busy, error, onOpen, onRemove, onScan }: Props) {
   const [filter, setFilter] = useState<Status | null>(null);
   const [confirming, setConfirming] = useState<string | null>(null);
   const products = groupByProduct(entries);
@@ -50,12 +52,12 @@ export function HistoryScreen({ entries, synced, account, busy, error, onOpen, o
           <div role="group" aria-label="판정으로 골라 보기" className="mt-8 flex flex-wrap gap-2">
             <Chip on={selected === null} onClick={() => setFilter(null)}>전체 {products.length}</Chip>
             {ORDER.filter((status) => count(status) > 0).map((status) => (
-              <Chip key={status} on={selected === status} onClick={() => setFilter(status)}>{TONE[status].label} {count(status)}</Chip>
+              <Chip key={status} on={selected === status} onClick={() => setFilter(status)}>{verdictTone(status, unchecked).label} {count(status)}</Chip>
             ))}
           </div>
           <ul className="mt-6 divide-y divide-line border-y border-line">
             {shown.map(({ latest: entry, ids }) => {
-              const tone = TONE[entry.status];
+              const tone = verdictTone(entry.status, unchecked);
               const name = entry.label.productName;
               return (
                 <li key={entry.id} className="flex items-center gap-3">

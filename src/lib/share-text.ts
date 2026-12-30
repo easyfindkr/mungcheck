@@ -1,11 +1,12 @@
 import type { Label } from './label.ts';
-import { STATUS_TEXT, UNKNOWN_PRODUCT, VET_NOTICE } from './messages.ts';
+import { STATUS_TEXT, UNCHECKED_TEXT, UNKNOWN_PRODUCT, VET_NOTICE } from './messages.ts';
 import type { Assessment } from './rule-engine.ts';
-import { summarizeProfile, type DogProfile } from './saved-profile.ts';
+import { isUnchecked, summarizeProfile, type DogProfile } from './saved-profile.ts';
 
 /** 카카오톡 같은 곳에 붙여 넣을 결과 글. 받는 사람이 다른 반려견에게 적용하지 않도록 판정 조건을 함께 적는다. */
 export function shareText(label: Label, assessment: Assessment, profile: DogProfile, url: string): string {
-  const { label: verdict, summary } = STATUS_TEXT[assessment.status];
+  // 받는 사람은 보호자가 "없어요"라고 답했는지 알 수 없으므로 확인한 범위만 적는다.
+  const { label: verdict, summary } = assessment.status === 'green' && isUnchecked({ ...profile, noneKnown: false }) ? UNCHECKED_TEXT : STATUS_TEXT[assessment.status];
   const reasons = assessment.findings.map((f) => `- ${STATUS_TEXT[f.status].label} · ${f.title}`);
   return [
     `[얌얌체크] ${verdict}`,

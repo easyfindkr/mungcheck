@@ -9,11 +9,11 @@ import { describeConversion } from '@/lib/nutrient-conversion';
 import { UNKNOWN_PRODUCT, VET_NOTICE } from '@/lib/messages';
 import type { Assessment, Finding } from '@/lib/rule-engine';
 import { vetQuestions } from '@/lib/vet-questions';
-import { summarizeProfile, type DogProfile } from '@/lib/saved-profile';
+import { isUnchecked, summarizeProfile, type DogProfile } from '@/lib/saved-profile';
 import { Recommended } from './recommended';
 import { LabelEditor } from './label-editor';
 import { ResultActions } from './result-actions';
-import { card, ErrorNote, focus, primary, secondary, Signal, textButton, TONE } from './ui';
+import { card, ErrorNote, focus, primary, secondary, Signal, textButton, TONE, verdictTone } from './ui';
 
 export type LabelSource = 'photo' | 'merged' | 'sample' | 'edited' | 'history' | 'product' | 'shared';
 const SOURCE_NOTE: Record<LabelSource, string> = {
@@ -203,14 +203,16 @@ export function ResultScreen(props: Props) {
   const values = useRef<HTMLElement>(null);
   const missing = own && source !== 'sample' ? missingParts(label) : [];
   const questions = vetQuestions(assessment);
-  const tone = TONE[assessment.status];
+  const unchecked = isUnchecked(profile);
+  const tone = verdictTone(assessment.status, unchecked);
+  const mild = assessment.status === 'green';
   const dog = [profile.breed?.name ?? '견종 모름', profile.age === null ? '나이 모름' : `${profile.age}세`].join(' · ');
 
   const shareable = { label, assessment, profile };
   const about = (
     <>
       <p className="text-[17px] font-bold">{own ? dog : '공유받은 결과'}</p>
-      <p className="mt-1 text-[15px] leading-relaxed text-muted">{own ? '' : '판정 조건: '}{summarizeProfile(profile) || '등록한 질환이나 알레르기 없음'}</p>
+      <p className="mt-1 text-[15px] leading-relaxed text-muted">{own ? '' : '판정 조건: '}{summarizeProfile(profile) || (own && unchecked ? '알레르기와 질환을 아직 넣지 않았어요' : '등록한 질환이나 알레르기 없음')}</p>
       {!own && <p className="mt-1 text-[14px] leading-relaxed text-faint">이 조건의 반려견에게 맞춘 결과입니다. 다른 반려견에게는 결과가 다를 수 있습니다.</p>}
     </>
   );
@@ -225,15 +227,23 @@ export function ResultScreen(props: Props) {
 
       {!own && props.sharedStatus !== assessment.status && (
         <p role="status" className="mt-5 rounded-lg bg-warn-soft px-4 py-3 text-[15px] leading-relaxed text-warn-text">
-          공유한 뒤 판독 기준이 바뀌어 지금 기준으로 다시 판정했습니다. 공유할 때는 {TONE[props.sharedStatus!].label}였습니다.
+          공유한 뒤 판독 기준이 바뀌어 지금 기준으로 다시 판정했습니다. 공유할 때는 {verdictTone(props.sharedStatus!, unchecked).label}이었습니다.
         </p>
+      )}
+
+      {own && unchecked && (
+        <section aria-labelledby="unchecked" className="mt-5 rounded-xl border border-ink bg-white p-5">
+          <h2 id="unchecked" className="text-[17px] font-bold leading-snug">알레르기와 질환은 확인하지 않은 결과예요</h2>
+          <p className="mt-1.5 text-[15px] leading-relaxed text-body">우리 아이 정보를 넣으면 사진을 다시 찍지 않고 이 제품을 다시 판정해요.</p>
+          <button type="button" className={`${primary} mt-4`} onClick={own.onEditProfile}>우리 아이 정보 넣기</button>
+        </section>
       )}
 
       <section aria-live="polite" className={`-mx-5 mt-5 px-5 py-8 min-[480px]:mx-0 min-[480px]:rounded-xl ${tone.soft}`}>
         <div className="flex items-center gap-6">
-          <Signal status={assessment.status} size={48} />
+          <Signal status={mild && unchecked ? 'gray' : assessment.status} size={48} />
           <div>
-            <h1 id="verdict" className={`font-bold leading-[1.15] tracking-[-0.02em] ${assessment.status === 'green' ? 'text-[30px]' : 'text-[38px]'} ${tone.text}`}>
+            <h1 id="verdict" className={`text-balance break-keep font-bold leading-[1.15] tracking-[-0.02em] ${mild ? 'text-[30px]' : 'text-[38px]'} ${tone.text}`}>
               {tone.label}
             </h1>
             <p className="mt-3 text-[18px] font-semibold leading-snug">{label.productName ?? UNKNOWN_PRODUCT}</p>
@@ -276,7 +286,7 @@ export function ResultScreen(props: Props) {
       </section>
 
       {own && missing.length === 0 && assessment.status !== 'green' && (
-        questions.length > 0 ? <VetQuestions questions={questions} /> : <Recommended label={label} profile={profile} />
+        questions.length > 0 ? <VetQuestions questions={questions} /> : <Recommended label={label} profile={profile} unchecked={unchecked} />
       )}
 
       {own ? (

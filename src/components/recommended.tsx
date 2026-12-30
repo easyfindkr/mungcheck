@@ -10,7 +10,7 @@ import { card, focus } from './ui';
 const formatDate = (iso: string) => new Date(iso).toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' });
 
 /** 추천할 제품이 등록되어 있지 않거나 불러오지 못하면 아무것도 보여 주지 않는다. */
-export function Recommended({ label, profile }: { label: Label; profile: DogProfile }) {
+export function Recommended({ label, profile, unchecked }: { label: Label; profile: DogProfile; unchecked: boolean }) {
   const request = JSON.stringify({ label, profile: toPetProfile(profile) });
   const [loaded, setLoaded] = useState<{ request: string; result: Recommendations } | null>(null);
 
@@ -46,7 +46,7 @@ export function Recommended({ label, profile }: { label: Label; profile: DogProf
       ) : (
         <>
           <p className="mt-2 text-[15px] leading-relaxed text-body">
-            같은 기준으로 판정해 확인된 주의사항이 없는 제품만 골랐습니다. 받은 포장의 성분이 같은지 먹이기 전에 확인해 주세요.
+            {unchecked ? '위험 원료가 발견되지 않은 제품입니다. 우리 아이의 알레르기와 질환에 맞는지는 확인하지 않았습니다.' : '같은 기준으로 판정해 확인된 주의사항이 없는 제품만 골랐습니다.'} 받은 포장의 성분이 같은지 먹이기 전에 확인해 주세요.
           </p>
           <ul className="mt-4 space-y-3">
             {products.map(({ id, label: { productName, ingredients }, lastSeenAt, offer }) => (

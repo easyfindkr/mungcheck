@@ -1,4 +1,4 @@
-import { ALLERGENS, CONDITIONS, parseProfile, type PetProfile } from './profile.ts';
+import { ALLERGENS, CONDITIONS, parseProfile, type ConditionId, type PetProfile } from './profile.ts';
 
 // 보호자가 입력한 반려견 정보. 로그인 전까지는 이 브라우저에만 저장한다.
 
@@ -8,8 +8,10 @@ export type DogProfile = {
   age: number | null;
   avoidText: string;
   otherConditionText: string;
-  /** 흔히 살피는 항목 중 보호자가 직접 켜거나 끈 것. 판정에 쓰지 않는다. */
-  watch: Record<string, boolean>;
+  /** 알레르기도 진단받은 질환도 없다고 보호자가 직접 답했다. */
+  noneKnown: boolean;
+  /** 견종과 나이에 맞춰 물어본 질환에 대한 답. "있어요"는 conditions에 넣는다. 판정에 쓰지 않는다. */
+  answers: Partial<Record<ConditionId, 'no' | 'unsure'>>;
 } & Omit<PetProfile, 'avoidIngredients' | 'otherConditions'>;
 
 export const MAX_AGE = 20;
@@ -21,19 +23,15 @@ export const EMPTY_PROFILE: DogProfile = {
   suspectedAllergies: [],
   avoidText: '',
   otherConditionText: '',
-  watch: {},
+  noneKnown: false,
+  answers: {},
 };
 
 const splitText = (text: string) => text.split(',').map((v) => v.trim()).filter(Boolean);
 
-const SENIOR_AGE = 11;
-const COMMON_WATCH = ['슬개골/관절', '기관지 협착', '간/대사', '심장/신장 노령 관리', '피부 민감', '소화기 민감', '체중 관리'];
-
-/** 견종과 나이에 따라 미리 켜 두고, 보호자가 바꾼 것을 덮어쓴다. */
-export function watchItems(profile: DogProfile, breedDefaults: string[]): { name: string; on: boolean }[] {
-  const auto = [...breedDefaults, ...(profile.age !== null && profile.age >= SENIOR_AGE ? ['심장/신장 노령 관리'] : [])];
-  return [...new Set([...auto, ...COMMON_WATCH])].map((name) => ({ name, on: profile.watch[name] ?? auto.includes(name) }));
-}
+/** 알레르기와 질환을 하나도 알려 주지 않았는지. 이때는 녹색 결과도 "주의사항 없음"이라고 말하지 않는다. */
+export const isUnchecked = ({ conditions, otherConditionText, allergies, suspectedAllergies, noneKnown }: DogProfile) =>
+  !noneKnown && conditions.length + allergies.length + suspectedAllergies.length + splitText(otherConditionText).length === 0;
 
 export function toPetProfile({ conditions, otherConditionText, allergies, suspectedAllergies, avoidText }: DogProfile): PetProfile {
   return {
@@ -62,13 +60,14 @@ export function parseSaved(json: string | null): DogProfile {
     const raw = JSON.parse(json ?? 'null');
     const pet = parseProfile(raw);
     if (!pet) return EMPTY_PROFILE;
-    const { breed, age, avoidText, otherConditionText, watch } = raw;
+    const { breed, age, avoidText, otherConditionText, noneKnown, answers } = raw;
     return {
       breed: typeof breed?.id === 'string' && typeof breed?.name === 'string' ? { id: breed.id, name: breed.name } : null,
       age: Number.isInteger(age) && age >= 1 && age <= MAX_AGE ? age : null,
       avoidText: typeof avoidText === 'string' ? avoidText : '',
       otherConditionText: typeof otherConditionText === 'string' ? otherConditionText : '',
-      watch: Object.fromEntries(Object.entries(watch ?? {}).filter((e): e is [string, boolean] => typeof e[1] === 'boolean')),
+      noneKnown: noneKnown === true,
+      answers: Object.fromEntries(Object.entries(answers ?? {}).filter(([id, answer]) => Object.hasOwn(CONDITIONS, id) && (answer === 'no' || answer === 'unsure'))),
       conditions: pet.conditions,
       allergies: pet.allergies,
       suspectedAllergies: pet.suspectedAllergies,

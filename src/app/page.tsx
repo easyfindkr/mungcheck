@@ -16,7 +16,7 @@ import { parseLabel, type Label } from '@/lib/label';
 import { compareLabels, missingParts } from '@/lib/label-merge';
 import type { Assessment } from '@/lib/rule-engine';
 import { isRecordable } from '@/lib/scan-history';
-import { profileStore, toPetProfile, watchItems, type DogProfile } from '@/lib/saved-profile';
+import { profileStore, toPetProfile, isUnchecked, type DogProfile } from '@/lib/saved-profile';
 import { compressImage, LimitError, postForResult, RetryableError, SmallTextError } from '@/lib/scan-client';
 
 /** id는 기록에 남기는 스캔에만 있다. 샘플은 저장하지 않는다. */
@@ -57,8 +57,6 @@ export default function MungCheckApp() {
     }, () => {});
     return () => job.current?.abort();
   }, []);
-
-  const watch = watchItems(profile, breeds.find((b) => b.id === profile.breed?.id)?.default_conditions ?? []);
 
   const show = (next: Screen) => {
     remember(next);
@@ -191,7 +189,6 @@ export default function MungCheckApp() {
         <ProfileScreen
           breeds={breeds}
           profile={profile}
-          watch={watch}
           onChange={changeProfile}
           error={error}
           onScan={() => go('scan')}
@@ -249,6 +246,7 @@ export default function MungCheckApp() {
       )}
       {screen === 'history' && (
         <HistoryScreen
+          unchecked={isUnchecked(profile)}
           entries={history.entries}
           synced={synced}
           account={account}

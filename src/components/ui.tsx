@@ -3,7 +3,7 @@ import Link from 'next/link';
 import logo from './logo.png';
 import type { ReactNode } from 'react';
 import type { Status } from '@/lib/assessment-rules';
-import { STATUS_TEXT } from '@/lib/messages';
+import { STATUS_TEXT, UNCHECKED_TEXT } from '@/lib/messages';
 
 export const focus =
   'outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-paper';
@@ -41,6 +41,9 @@ export const TONE: Record<Status, { label: string; summary: string; fill: string
 };
 
 /** 신호등. 확인 필요는 어느 불도 켤 수 없다는 뜻으로 세 칸을 모두 회색으로 둔다. */
+/** 결과의 이름과 색. 알레르기와 질환을 모르면 녹색으로 보이지 않게 한다. */
+export const verdictTone = (status: Status, unchecked: boolean) => (status === 'green' && unchecked ? { ...TONE.gray, ...UNCHECKED_TEXT } : TONE[status]);
+
 export function Signal({ status, size }: { status: Status; size: number }) {
   return (
     <span
