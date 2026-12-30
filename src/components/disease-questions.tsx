@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { diseaseGuide, type DiseaseQuestion } from '@/lib/disease-guide';
 import { CONDITIONS } from '@/lib/profile';
 import type { DogProfile } from '@/lib/saved-profile';
@@ -73,7 +73,17 @@ export function DiseaseQuestions({ profile, onAnswer }: { profile: DogProfile; o
           견종과 나이에 따라 살펴볼 질환이에요. 진단은 수의사에게 받으세요.{' '}
           <button type="button" aria-expanded={sources} onClick={() => setSources(!sources)} className={`-my-3 px-1 py-3 font-semibold underline underline-offset-4 ${focus}`}>출처</button>
         </p>
-        {sources && <p className="pb-1">{guide.sources.join(', ')}</p>}
+        {sources && (
+          <p className="pb-1">
+            출처:{' '}
+            {guide.sources.map(({ name, url }, i) => (
+              <Fragment key={name}>
+                {i > 0 && ', '}
+                {url ? <a href={url} target="_blank" rel="noreferrer" title="원문 보기" className={`-my-3 inline-block rounded py-3 ${focus}`}>{name}</a> : name}
+              </Fragment>
+            ))}
+          </p>
+        )}
       </div>
     </div>
   );

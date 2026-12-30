@@ -3,10 +3,14 @@ import type { ConditionId } from './profile.ts';
 // 견종과 나이에 따라 "진단받은 적이 있나요?"라고 물어볼 질환. 판정에는 쓰지 않는다.
 // 보호자가 "있어요"라고 답한 질환만 프로필에 들어가 판정에 쓰인다.
 
-// 나이: 농림축산식품부·농촌진흥청, 반려견 생애주기별 다빈도 질환(2026-05-06, 공공누리 출처표시) https://www.mafra.go.kr/bbs/home/792/577832/artclView.do
-// 견종: 손해보험협회, 반려동물 건강관리 가이드 https://www.knia.or.kr/m/consumer/pet/pet_main
-// 화면에는 기관 이름만 보여 준다.
-const GUIDE_SOURCES = { age: '농림축산식품부·농촌진흥청', breed: '손해보험협회' };
+/** 화면에는 이름만 보인다. 공공누리 자료는 링크를 달아야 하므로 url이 있으면 이름을 눌렀을 때 원문을 연다. */
+export type GuideSource = { name: string; url?: string };
+const GUIDE_SOURCES: Record<'age' | 'breed', GuideSource> = {
+  // 반려견 생애주기별 다빈도 질환(2026-05-06 발표, 공공누리 출처표시)
+  age: { name: '농림축산식품부·농촌진흥청(2026)', url: 'https://www.mafra.go.kr/bbs/home/792/577832/artclView.do' },
+  // 반려동물 건강관리 가이드 https://www.knia.or.kr/m/consumer/pet/pet_main
+  breed: { name: '손해보험협회' },
+};
 
 /** 나이대별 많은 질환 1~10위. 진료 기록의 순위라 "많은 질환"이라고 쓸 수 있다. 발표문의 표를 그대로 옮겼다. */
 const BY_AGE: { from: number; to: number; name: string; diseases: string[] }[] = [
@@ -122,7 +126,7 @@ export type DiseaseGuide = {
   others: string[];
   foodAllergy: boolean;
   /** 자료를 만든 기관 */
-  sources: string[];
+  sources: GuideSource[];
 };
 
 /** 견종도 나이도 모르거나 자료가 없으면 null이다. */

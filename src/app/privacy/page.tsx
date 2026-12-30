@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   description: '얌얌체크가 다루는 정보와 보관 기간, 지우는 방법을 알려 드립니다.',
 };
 
-const OPERATOR = { name: '연홍석', email: 'easyfind.kr@gmail.com', effectiveDate: '2026년 12월 30일' };
+const OPERATOR = { name: '연홍석', email: 'easyfind.kr@gmail.com', effectiveDate: '2026년 12월 31일' };
 
 const link = `font-semibold underline underline-offset-4 ${focus}`;
 
