@@ -1,8 +1,22 @@
 // 로그인 화면으로 나갔다가 돌아온 주소와 브라우저 종류를 살핀다.
 
-/** Google 앱을 게시하고 시험을 마쳐 열었다(2026-12-30). false로 바꾸면 공개 사이트에서 로그인 버튼을 숨긴다. */
-export const LOGIN_OPEN = true;
-export const showsLogin = (hostname: string, open: boolean = LOGIN_OPEN) => open || hostname !== 'mungcheck.vercel.app';
+export type LoginProvider = 'google' | 'kakao';
+
+/**
+ * Supabase에 등록한 이름. 기본 제공 kakao는 비즈 앱에서만 받을 수 있는 이메일을 늘 요청해 오류(KOE205)가 나므로,
+ * 닉네임만 요청하는 맞춤 제공자(custom:kakao)를 쓴다.
+ */
+export const PROVIDER_ID = { google: 'google', kakao: 'custom:kakao' } as const satisfies Record<LoginProvider, string>;
+
+type LoginUser = { is_anonymous?: boolean; email?: string; app_metadata?: Record<string, unknown>; user_metadata?: Record<string, unknown> };
+
+/** 어느 계정으로 로그인했는지 알아볼 수 있는 이름. 카카오는 이메일을 받지 않아 닉네임을 쓴다. */
+export function describeUser(user: LoginUser): string {
+  const provider = user.app_metadata?.provider === PROVIDER_ID.kakao ? '카카오' : 'Google';
+  const { nickname, name } = user.user_metadata ?? {};
+  const label = user.email || [nickname, name].find((v) => typeof v === 'string' && v);
+  return label ? `${provider} · ${label}` : `${provider} 계정`;
+}
 
 export type LoginReturn = 'code' | 'cancelled' | 'failed' | null;
 

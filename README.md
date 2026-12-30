@@ -78,4 +78,5 @@ Vercel에서 Production과 Preview 둘 다에 넣고, 바꾼 뒤에는 새로 �
 - 로그인하면 이 브라우저의 기록을 계정에 올린 뒤 이전 익명 사용자를 지웁니다(`src/lib/account.ts`).
 - 계정 삭제에는 `supabase/migrations/20261230113000_delete_own_account.sql`이 필요합니다.
 - Authentication의 Redirect URLs에 앱 주소가 있어야 로그인 뒤 돌아옵니다. 도메인을 바꾸면 여기에도 더합니다.
-- 공개 사이트에서 로그인을 열 때 `src/lib/login.ts`의 `LOGIN_OPEN`을 true로 바꿉니다. 개인정보 처리방침의 준비 중 안내도 함께 사라집니다.
+- 카카오는 Supabase의 맞춤 제공자 `custom:kakao`(OIDC, 발급자 `https://kauth.kakao.com`, 범위 `openid profile_nickname`, 이메일 선택)로 연결합니다. 기본 제공 Kakao는 비즈 앱에서만 되는 이메일을 늘 요청하므로 쓰지 않습니다.
+- 카카오와 Google 계정은 이메일로 이어지지 않아 서로 다른 계정입니다.

@@ -1,18 +1,18 @@
 import type { User } from '@supabase/supabase-js';
 import { historyStore } from './history-store.ts';
-import { readLoginReturn, showsLogin } from './login.ts';
+import { describeUser, PROVIDER_ID, readLoginReturn, type LoginProvider } from './login.ts';
 import { supabase, supabaseAs } from './supabase-client.ts';
 
 // 선택 로그인. 로그인하지 않아도 모든 기능을 쓸 수 있고, 로그인하면 기록을 계정에 이어서 보관한다.
 
 export type AccountState = {
-  /** null이면 로그인하지 않은 상태 */
-  email: string | null;
   signedIn: boolean;
+  /** 로그인한 계정의 이메일이나 닉네임 */
+  name: string | null;
   message: string | null;
 };
 
-const INITIAL: AccountState = { email: null, signedIn: false, message: null };
+const INITIAL: AccountState = { signedIn: false, name: null, message: null };
 /** 로그인하기 전 익명 사용자의 접근 토큰. 기록을 계정으로 옮긴 뒤 익명 사용자를 지우는 데만 쓴다. */
 const GUEST_KEY = 'mungcheck-guest';
 const FAILED = '로그인하지 못했습니다. 잠시 뒤 다시 시도해 주세요.';
@@ -28,7 +28,7 @@ function set(next: Partial<AccountState>) {
 
 const setUser = (user: User | undefined) => {
   const signedIn = Boolean(user && !user.is_anonymous);
-  set({ signedIn, email: (signedIn && user?.email) || null });
+  set({ signedIn, name: user && signedIn ? describeUser(user) : null });
 };
 
 /** 옮긴 기록이 두 곳에 남지 않게 한다. 토큰이 만료됐으면 익명 사용자가 남지만 새 계정의 기록에는 영향이 없다. */
@@ -74,20 +74,22 @@ export const accountStore = {
   /** 세션을 확인하고 기록을 맞춘다. 로그인 화면에서 돌아온 방문이면 true. */
   start: () => (starting ??= start()),
 
-  /** Supabase에서 Google 로그인을 켜기 전에는 버튼을 보여 주지 않는다. */
-  async isGoogleReady(): Promise<boolean> {
+  /** 로그인 설정이 없으면 버튼을 보여 주지 않는다. Google은 Supabase에서 끄면 버튼도 사라진다. */
+  async loadProviders(): Promise<LoginProvider[]> {
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
     const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-    if (!url || !key || !showsLogin(window.location.hostname)) return false;
+    if (!url || !key) return [];
     try {
       const res = await fetch(`${url}/auth/v1/settings`, { headers: { apikey: key } });
-      return res.ok && (await res.json())?.external?.google === true;
+      if (!res.ok) return [];
+      // 맞춤 제공자인 카카오는 이 응답에 나오지 않는다.
+      return (await res.json())?.external?.google === true ? ['kakao', 'google'] : ['kakao'];
     } catch {
-      return false;
+      return [];
     }
   },
 
-  async signInWithGoogle() {
+  async signIn(provider: LoginProvider) {
     set({ message: null });
     const db = supabase();
     if (!db) return;
@@ -98,9 +100,12 @@ export const accountStore = {
       // 위와 같다.
     }
     const { error } = await db.auth.signInWithOAuth({
-      provider: 'google',
-      // 함께 쓰는 기기에서 다른 사람의 계정으로 바로 들어가지 않게 계정을 고르게 한다.
-      options: { redirectTo: `${window.location.origin}/`, queryParams: { prompt: 'select_account' } },
+      provider: PROVIDER_ID[provider],
+      options: {
+        redirectTo: `${window.location.origin}/`,
+        // 함께 쓰는 기기에서 다른 사람의 계정으로 바로 들어가지 않게 계정을 고르게 한다.
+        ...(provider === 'google' && { queryParams: { prompt: 'select_account' } }),
+      },
     });
     if (error) set({ message: FAILED });
   },
@@ -126,6 +131,6 @@ export const accountStore = {
     if (error) return set({ message: '계정을 삭제하지 못했습니다. 잠시 뒤 다시 시도해 주세요.' });
     historyStore.clear();
     await db.auth.signOut({ scope: 'local' });
-    set({ signedIn: false, email: null, message: '계정과 저장한 기록을 모두 삭제했습니다.' });
+    set({ signedIn: false, name: null, message: '계정과 저장한 기록을 모두 삭제했습니다.' });
   },
 };

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { detectInApp, readLoginReturn, showsLogin } from './login.ts';
+import { describeUser, detectInApp, readLoginReturn } from './login.ts';
 
 test('로그인에서 돌아온 주소를 구분한다', () => {
   assert.equal(readLoginReturn('', ''), null);
@@ -17,8 +17,8 @@ test('Google 로그인이 막히는 앱 안 브라우저를 찾는다', () => {
   assert.equal(detectInApp('Mozilla/5.0 (Linux; Android 16) Chrome/140 Mobile Safari/537.36'), null);
 });
 
-test('로그인을 열기 전에는 공개 사이트에서만 버튼을 숨긴다', () => {
-  assert.equal(showsLogin('mungcheck.vercel.app', false), false);
-  assert.equal(showsLogin('mungcheck.vercel.app', true), true);
-  assert.equal(showsLogin('mungcheck-git-branch.vercel.app', false), true);
+test('로그인한 계정을 알아볼 수 있게 적는다', () => {
+  assert.equal(describeUser({ email: 'a@example.com', app_metadata: { provider: 'google' } }), 'Google · a@example.com');
+  assert.equal(describeUser({ email: '', app_metadata: { provider: 'custom:kakao' }, user_metadata: { nickname: '콩이네' } }), '카카오 · 콩이네');
+  assert.equal(describeUser({ app_metadata: { provider: 'custom:kakao' }, user_metadata: { name: 3 } }), '카카오 계정');
 });
