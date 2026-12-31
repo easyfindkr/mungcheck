@@ -1,6 +1,6 @@
 import { PROFILE_KEY, type Gender } from './saved-profile.ts';
 
-// 성별에 따른 색상 테마. 색은 globals.css에 있다. 여성만 분홍이고 남성, 모름, 선택 안함은 기본 청록이다(Figma colors).
+// 성별에 따른 색상 테마. 색은 globals.css에 있다. 여성만 분홍이고 남성과 모름은 기본 청록이다(Figma colors).
 
 const PAPER = { teal: '#f8faf9', pink: '#fff8f6' };
 

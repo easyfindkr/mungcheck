@@ -3,7 +3,7 @@ import { ALLERGENS, CONDITIONS, parseProfile, type ConditionId, type PetProfile 
 // 보호자가 입력한 반려견 정보. 로그인 전까지는 이 브라우저에만 저장한다.
 
 /** Figma의 말을 따른다. 고르지 않으면(모름) null이다. */
-export const GENDERS = { male: '남성', female: '여성', skip: '선택 안함' };
+export const GENDERS = { male: '남성', female: '여성' };
 export type Gender = keyof typeof GENDERS;
 
 export type DogProfile = {

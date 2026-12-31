@@ -31,11 +31,13 @@ test('알레르기와 질환을 하나도 알려 주지 않았을 때만 확인�
 
 test('성별은 저장하지만 판정에 보내지 않고, 모르는 값은 버린다', () => {
   assert.equal(parseSaved('{"conditions":[],"allergies":[],"gender":"toString"}').gender, null);
+  // 잠시 있었던 "선택 안함"은 모름으로 읽는다.
+  assert.equal(parseSaved('{"conditions":[],"allergies":[],"gender":"skip"}').gender, null);
   assert.equal('gender' in toPetProfile({ ...EMPTY_PROFILE, gender: 'female' }), false);
 });
 
 test('여성만 분홍이고 나머지는 기본 색이다', () => {
-  assert.deepEqual([null, 'male', 'skip', 'female'].map((g) => themeOf(g as never)), ['teal', 'teal', 'teal', 'pink']);
+  assert.deepEqual([null, 'male', 'female'].map((g) => themeOf(g as never)), ['teal', 'teal', 'pink']);
 });
 
 test('추천 제품의 비교 기준에 등록한 원료를 적는다', () => {

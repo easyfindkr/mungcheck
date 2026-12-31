@@ -29,7 +29,7 @@
   --color-signal: #d4dcde;
   --color-signal-off: #8b919d;
 
-  /* 판정 색은 성별과 관계없이 같다. 확인 필요의 글자와 바탕만 테마를 따른다. */
+  /* 판정 색은 성별과 관계없이 같다. 확인 필요와 주의사항 없음의 글자와 바탕만 테마를 따른다. */
   --color-ok: #7abda9;
   --color-ok-text: #2f5f50;
   --color-ok-soft: #e4efe9;
@@ -70,6 +70,8 @@ html[data-theme="pink"] {
   --color-accent: #ff8985;
   --color-accent-hover: #f97f7c;
   --color-accent-edge: #f0716f;
+  /* 흰 글자는 읽기 어려워 진한 갈색을 쓴다(Hank 결정, 2026-12-31). */
+  --color-on-accent: #4c222c;
   --color-accent-text: #b8474f;
   --color-accent-soft: #ffeded;
   --color-accent-line: #f3c9c6;
@@ -77,6 +79,9 @@ html[data-theme="pink"] {
   --color-signal: #fed5c7;
   --color-signal-off: #90929e;
 
+  /* 주의사항 없음도 신호등 불만 녹색이고 글자와 바탕은 분홍을 따른다(Hank 요청). */
+  --color-ok-text: #704751;
+  --color-ok-soft: #fff0ea;
   --color-unknown: #90929e;
   --color-unknown-text: #704751;
   --color-unknown-soft: #fff0ea;
