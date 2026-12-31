@@ -6,6 +6,7 @@ import type { AccountState } from '@/lib/account';
 import { favoriteStore } from '@/lib/favorites';
 import { groupByProduct, type HistoryEntry } from '@/lib/scan-history';
 import { AccountCard } from './account-card';
+import { IconButton } from './result-actions';
 import { Chip, ErrorNote, focus, PageTitle, primary, TONE, verdictTone } from './ui';
 
 type Filter = Status | 'favorite';
@@ -65,7 +66,7 @@ export function HistoryScreen({ entries, unchecked, synced, account, busy, error
           </div>
           {shown.length === 0 && (
             <p className="mt-6 border-t border-line pt-6 text-[15px] leading-relaxed text-body">
-              {selected === 'favorite' ? '즐겨찾기한 제품이 없습니다. 제품 옆의 ‘저장’을 누르면 여기에 모입니다.' : '급여 주의로 나온 제품이 없습니다.'}
+              {selected === 'favorite' ? '즐겨찾기한 제품이 없습니다. 제품 옆의 별을 누르면 여기에 모입니다.' : '급여 주의로 나온 제품이 없습니다.'}
             </p>
           )}
           {shown.length > 0 && <ul className="mt-6 divide-y divide-line border-y border-line">
@@ -84,30 +85,26 @@ export function HistoryScreen({ entries, unchecked, synced, account, busy, error
                       </span>
                     </span>
                   </button>
-                  {confirming !== entry.id && (
+                  {confirming === entry.id ? (
                     <button
                       type="button"
-                      aria-label={`${name} 즐겨찾기`}
-                      aria-pressed={favorite}
-                      onClick={() => favoriteStore.toggle(key)}
-                      className={`min-h-11 min-w-9 shrink-0 text-[14px] underline underline-offset-4 ${focus} ${favorite ? 'font-semibold text-accent-text' : 'text-faint'}`}
+                      autoFocus
+                      aria-label={`${name} 기록 ${ids.length}개 정말 지우기`}
+                      onClick={() => {
+                        favoriteStore.remove(key);
+                        onRemove(ids);
+                      }}
+                      onBlur={() => setConfirming(null)}
+                      className={`min-h-11 shrink-0 text-[14px] font-semibold text-stop-text underline underline-offset-4 ${focus}`}
                     >
-                      {favorite ? '저장됨' : '저장'}
+                      {ids.length > 1 ? `${ids.length}개 정말 지우기` : '정말 지우기'}
                     </button>
+                  ) : (
+                    <div className="-mr-2.5 flex shrink-0">
+                      <IconButton icon="star" name={`${name} 즐겨찾기`} tooltip={favorite ? '즐겨찾기 해제' : '즐겨찾기'} pressed={favorite} onClick={() => favoriteStore.toggle(key)} />
+                      <IconButton icon="trash" name={`${name} 기록 지우기`} tooltip="지우기" onClick={() => setConfirming(entry.id)} />
+                    </div>
                   )}
-                  <button
-                    type="button"
-                    aria-label={confirming === entry.id ? `${name} 기록 ${ids.length}개 정말 지우기` : `${name} 기록 지우기`}
-                    onClick={() => {
-                      if (confirming !== entry.id) return setConfirming(entry.id);
-                      favoriteStore.remove(key);
-                      onRemove(ids);
-                    }}
-                    onBlur={() => setConfirming(null)}
-                    className={`min-h-11 shrink-0 text-[14px] underline underline-offset-4 ${focus} ${confirming === entry.id ? 'font-semibold text-stop-text' : 'text-faint'}`}
-                  >
-                    {confirming === entry.id ? (ids.length > 1 ? `${ids.length}개 정말 지우기` : '정말 지우기') : '지우기'}
-                  </button>
                 </li>
               );
             })}
