@@ -9,8 +9,8 @@ export const STATUS_TEXT: Record<Status, { label: string; summary: string }> = {
   gray: { label: '확인 필요', summary: '표기되지 않았거나 확인이 더 필요한 정보가 있어 판단할 수 없습니다.' },
 };
 
-/** 알레르기와 질환을 모르는 채 녹색이 나왔을 때 대신 쓰는 문구 */
-export const UNCHECKED_TEXT = { label: '위험 원료는 발견되지 않음', summary: '모든 강아지에게 위험한 원료만 살펴본 결과입니다. 우리 아이의 알레르기와 질환에 맞는지는 아직 확인하지 않았습니다.' };
+/** 알레르기와 질환을 모르는 채 녹색이 나왔을 때 대신 쓰는 문구. 이름은 확인 필요와 같다. */
+export const UNCHECKED_TEXT = { label: '확인 필요', summary: '표시된 원료를 일반 기준으로 확인했어요. 우리 아이의 알레르기와 질환에 맞는지는 아직 확인하지 않았습니다.' };
 
 // 수의사와 협의한 뒤 다음 버전에서 문구를 바꾼다.
 export const VET_NOTICE = {

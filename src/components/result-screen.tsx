@@ -13,7 +13,7 @@ import { isUnchecked, summarizeProfile, type DogProfile } from '@/lib/saved-prof
 import { Recommended } from './recommended';
 import { LabelEditor } from './label-editor';
 import { ResultActions } from './result-actions';
-import { card, ErrorNote, focus, primary, secondary, Signal, textButton, TONE, verdictTone } from './ui';
+import { card, ErrorNote, focus, notice, primary, secondary, Signal, textButton, TONE, verdictTone } from './ui';
 
 export type LabelSource = 'photo' | 'merged' | 'sample' | 'edited' | 'history' | 'product' | 'shared';
 const SOURCE_NOTE: Record<LabelSource, string> = {
@@ -63,20 +63,20 @@ function LabelTable({ label }: { label: Label }) {
     ...label.nutrients.filter((n) => !KEY_NUTRIENTS.includes(n.id) && n.state !== 'not_declared'),
   ];
   return (
-    <table className="mt-3 w-full border-t-2 border-ink text-[15px]">
-      <thead className="text-[14px] text-faint">
+    <table className="mt-3 w-full border-t-2 border-line-strong text-[15px]">
+      <thead className="bg-photo text-[14px] text-faint">
         <tr className="border-b border-line">
-          <th scope="col" className="py-2.5 text-left font-medium">항목</th>
+          <th scope="col" className="py-2.5 pl-2 text-left font-medium">항목</th>
           <th scope="col" className="py-2.5 text-left font-medium">표기</th>
-          <th scope="col" className="py-2.5 text-right font-medium">환산</th>
+          <th scope="col" className="py-2.5 pr-2 text-right font-medium">환산</th>
         </tr>
       </thead>
       <tbody>
         {rows.map((n) => (
           <tr key={n.id} className="border-b border-line">
-            <th scope="row" className="whitespace-nowrap py-3.5 pr-3 text-left font-semibold">{NUTRIENT_NAMES[n.id]}</th>
+            <th scope="row" className="whitespace-nowrap py-3.5 pl-2 pr-3 text-left font-semibold">{NUTRIENT_NAMES[n.id]}</th>
             <td className={`py-3.5 pr-3 tabular-nums ${n.state === 'declared' ? '' : 'text-faint'}`}>{formatNutrient(n)}</td>
-            <td className="py-3.5 text-right tabular-nums text-faint">{describeConversion(label, n.id) ?? '-'}</td>
+            <td className="py-3.5 pr-2 text-right tabular-nums text-faint">{describeConversion(label, n.id) ?? '-'}</td>
           </tr>
         ))}
       </tbody>
@@ -142,7 +142,7 @@ function VetQuestions({ questions }: { questions: string[] }) {
   return (
     <section aria-labelledby="vet-questions" className="mt-12">
       <h2 id="vet-questions" className="text-[20px] font-bold">수의사에게 물어볼 내용</h2>
-      <p className="mt-1 text-[15px] leading-relaxed text-muted">질환이 있으면 상품을 추천하지 않아요. 제품 포장이나 성분표를 보여 주며 물어보세요.</p>
+      <p className="mt-1 text-[15px] leading-relaxed text-muted">질환별 적합성을 확인할 근거가 부족해 상품을 추천하지 않아요. 성분표를 보여 주며 수의사에게 확인하세요.</p>
       <ul className={`mt-4 divide-y divide-line px-4 ${card}`}>
         {questions.map((question) => <li key={question} className="py-4 text-[16px] leading-relaxed">{question}</li>)}
       </ul>
@@ -150,7 +150,7 @@ function VetQuestions({ questions }: { questions: string[] }) {
   );
 }
 
-/** 판독 기준의 출처. 눌렀을 때만 출처 목록과 검수 상태를 보여 준다. */
+/** 판독 기준의 출처. 눌렀을 때만 출처 목록을 보여 준다. */
 function Sources() {
   const [open, setOpen] = useState(false);
   return (
@@ -169,9 +169,9 @@ function Sources() {
               </li>
             ))}
           </ul>
-          <p className="mt-1">아직 수의학 검수를 받지 않은 기준입니다.</p>
         </div>
       )}
+      <p>공개 자료 기반 참고 판독 · 수의학적 검수 전</p>
     </div>
   );
 }
@@ -205,15 +205,17 @@ export function ResultScreen(props: Props) {
   const questions = vetQuestions(assessment);
   const unchecked = isUnchecked(profile);
   const tone = verdictTone(assessment.status, unchecked);
-  const mild = assessment.status === 'green';
+  // 확인 필요로 보여 줄 때는 다른 판정과 같은 크기로 적는다.
+  const mild = assessment.status === 'green' && !unchecked;
+  const known = profile.breed !== null || profile.age !== null;
   const dog = [profile.breed?.name ?? '견종 모름', profile.age === null ? '나이 모름' : `${profile.age}세`].join(' · ');
 
   const shareable = { label, assessment, profile };
   const about = (
     <>
       <p className="text-[17px] font-bold">{own ? dog : '공유받은 결과'}</p>
-      <p className="mt-1 text-[15px] leading-relaxed text-muted">{own ? '' : '판정 조건: '}{summarizeProfile(profile) || (own && unchecked ? '알레르기와 질환을 아직 넣지 않았어요' : '등록한 질환이나 알레르기 없음')}</p>
-      {!own && <p className="mt-1 text-[14px] leading-relaxed text-faint">이 조건의 반려견에게 맞춘 결과입니다. 다른 반려견에게는 결과가 다를 수 있습니다.</p>}
+      <p className="mt-1 text-[15px] leading-relaxed text-muted">{own ? '' : '판정 조건: '}{summarizeProfile(profile) || (own && unchecked ? (known ? '알레르기·질환 정보 미확인' : '알레르기와 질환을 아직 넣지 않았어요') : '등록한 질환이나 알레르기 없음')}</p>
+      {!own && <p className="mt-1 text-[14px] leading-relaxed text-faint">보낸 분이 등록한 조건으로 판독한 결과예요. 내 반려견의 정보로 다시 확인할 수 있습니다.</p>}
     </>
   );
 
@@ -232,21 +234,21 @@ export function ResultScreen(props: Props) {
       )}
 
       {own && unchecked && (
-        <section aria-labelledby="unchecked" className="mt-5 rounded-xl border border-ink bg-white p-5">
+        <section aria-labelledby="unchecked" className={`mt-5 p-5 ${notice}`}>
           <h2 id="unchecked" className="text-[17px] font-bold leading-snug">알레르기와 질환은 확인하지 않은 결과예요</h2>
-          <p className="mt-1.5 text-[15px] leading-relaxed text-body">우리 아이 정보를 넣으면 사진을 다시 찍지 않고 이 제품을 다시 판정해요.</p>
+          <p className="mt-1.5 text-[15px] leading-relaxed text-body">{known ? '건강 정보를 추가하면 사진을 다시 찍지 않고 재판독할 수 있어요.' : '우리 아이 정보를 넣으면 사진을 다시 찍지 않고 이 제품을 다시 판정해요.'}</p>
           <button type="button" className={`${primary} mt-4`} onClick={own.onEditProfile}>우리 아이 정보 넣기</button>
         </section>
       )}
 
       <section aria-live="polite" className={`-mx-5 mt-5 px-5 py-8 min-[480px]:mx-0 min-[480px]:rounded-xl ${tone.soft}`}>
         <div className="flex items-center gap-6">
-          <Signal status={mild && unchecked ? 'gray' : assessment.status} size={48} />
+          <Signal status={assessment.status === 'green' && unchecked ? 'gray' : assessment.status} size={48} />
           <div>
             <h1 id="verdict" className={`text-balance break-keep font-bold leading-[1.15] tracking-[-0.02em] ${mild ? 'text-[30px]' : 'text-[38px]'} ${tone.text}`}>
               {tone.label}
             </h1>
-            <p className="mt-3 text-[18px] font-semibold leading-snug">{label.productName ?? UNKNOWN_PRODUCT}</p>
+            <p className="mt-3 text-[18px] font-semibold leading-snug text-accent-text">{label.productName ?? UNKNOWN_PRODUCT}</p>
           </div>
         </div>
         <p className="mt-6 text-[16px] leading-relaxed text-body">{assessment.summary ?? tone.summary}</p>
@@ -295,7 +297,7 @@ export function ResultScreen(props: Props) {
         <Link href="/" className={`${primary} mt-14 flex items-center justify-center`}>내 반려견 간식 확인하기</Link>
       )}
 
-      <section aria-labelledby="vet-notice" className="mt-5 rounded-xl border border-ink bg-white p-5">
+      <section aria-labelledby="vet-notice" className={`mt-5 p-5 ${notice}`}>
         <h2 id="vet-notice" className="text-[17px] font-bold">{VET_NOTICE.title}</h2>
         <p className="mt-1.5 text-[15px] leading-relaxed text-body">{VET_NOTICE.body}</p>
       </section>

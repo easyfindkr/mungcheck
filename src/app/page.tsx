@@ -16,8 +16,9 @@ import { parseLabel, type Label } from '@/lib/label';
 import { compareLabels, missingParts } from '@/lib/label-merge';
 import type { Assessment } from '@/lib/rule-engine';
 import { isRecordable } from '@/lib/scan-history';
-import { profileStore, toPetProfile, isUnchecked, type DogProfile } from '@/lib/saved-profile';
+import { EMPTY_PROFILE, isUnchecked, profileStore, summarizeProfile, toPetProfile, type DogProfile } from '@/lib/saved-profile';
 import { compressImage, LimitError, postForResult, RetryableError, SmallTextError } from '@/lib/scan-client';
+import { applyTheme } from '@/lib/theme';
 
 /** id는 기록에 남기는 스캔에만 있다. 샘플은 저장하지 않는다. */
 type Reading = { label: Label; source: LabelSource; id: string | null };
@@ -29,11 +30,15 @@ function remember(screen: Screen) {
 }
 
 export default function MungCheckApp() {
-  const profile = useSyncExternalStore(profileStore.subscribe, profileStore.get, profileStore.getServer);
+  const saved = useSyncExternalStore(profileStore.subscribe, profileStore.get, profileStore.getServer);
   const { history, synced } = useSyncExternalStore(historyStore.subscribe, historyStore.get, historyStore.getServer);
   const account = useSyncExternalStore(accountStore.subscribe, accountStore.get, accountStore.getServer);
   const [breeds, setBreeds] = useState<Breed[]>(FALLBACK_BREEDS);
   const [screen, setScreen] = useState<Screen>('profile');
+  // "프로필 없이 바로 스캔"을 누르면 저장한 정보는 그대로 두고 판정에만 쓰지 않는다.
+  const [without, setWithout] = useState(false);
+  const profile = without ? EMPTY_PROFILE : saved;
+  const [openHealth, setOpenHealth] = useState(false);
   const [reading, setReading] = useState<Reading | null>(null);
   // 프로필을 바꾸면 이전 판정을 지우고, 같은 성분표로 다시 판정한다.
   const [assessment, setAssessment] = useState<Assessment | null>(null);
@@ -57,6 +62,8 @@ export default function MungCheckApp() {
     }, () => {});
     return () => job.current?.abort();
   }, []);
+
+  useEffect(() => applyTheme(saved.gender), [saved.gender]);
 
   const show = (next: Screen) => {
     remember(next);
@@ -137,20 +144,21 @@ export default function MungCheckApp() {
     }, photo, adding ? review : accept);
 
   // AI를 호출하지 않고 이미 읽은 성분표를 판정한다.
-  const assessLabel = ({ label, source, id }: Reading) =>
+  const assessLabel = ({ label, source, id }: Reading, dog = profile) =>
     run(async (signal) => ({
       label,
       source,
       id,
       assessment: await postForResult<Assessment>('/api/assess', {
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ label, profile: toPetProfile(profile) }),
+        body: JSON.stringify({ label, profile: toPetProfile(dog) }),
         signal,
       }),
     }));
 
   const go = (next: Screen) => {
     setAdding(null);
+    setOpenHealth(false);
     if (next === 'result' && !assessment) {
       if (reading) assessLabel(reading);
       return;
@@ -179,8 +187,24 @@ export default function MungCheckApp() {
     // 판정 요청이 끝나기 전에 바꾸면 이전 프로필의 결과가 나오지 않게 멈춘다.
     reset();
     profileStore.set(next);
+    setWithout(false);
     setAssessment(null);
   };
+
+  const scan = (skip: boolean) => {
+    // 쓰는 정보가 달라지면 앞의 판정은 맞지 않는다.
+    if (skip !== without) setAssessment(null);
+    setWithout(skip);
+    go('scan');
+  };
+
+  const editHealth = () => {
+    go('profile');
+    setOpenHealth(true);
+  };
+
+  const dog = [profile.breed?.name ?? '견종 모름', profile.age === null ? '나이 모름' : `${profile.age}세`].join(' · ');
+  const healthKnown = profile.noneKnown || summarizeProfile(profile) !== '';
 
   return (
     <div className="above-tabs mx-auto min-h-screen max-w-[480px] px-5">
@@ -188,11 +212,19 @@ export default function MungCheckApp() {
       {screen === 'profile' && (
         <ProfileScreen
           breeds={breeds}
-          profile={profile}
+          profile={saved}
           onChange={changeProfile}
+          onGender={(gender) => profileStore.set({ ...saved, gender })}
+          startOpen={openHealth}
           error={error}
-          onScan={() => go('scan')}
-          onReassess={reading ? () => go('result') : null}
+          onScan={() => scan(false)}
+          onScanWithout={() => scan(true)}
+          onReassess={reading ? () => {
+            if (assessment && !without) return go('result');
+            setWithout(false);
+            setAssessment(null);
+            void assessLabel(reading, saved);
+          } : null}
           busy={busy}
         />
       )}
@@ -224,6 +256,11 @@ export default function MungCheckApp() {
           adding={adding && reading ? { missing: missingParts(reading.label), onBack: () => go('result') } : null}
           onRetry={failedPhoto ? () => analyzePhoto(failedPhoto.file, failedPhoto.smallText) : null}
           smallText={failedPhoto?.smallText ?? false}
+          dog={{
+            name: healthKnown || profile.breed || profile.age !== null ? dog : without ? '프로필 없이 확인' : '프로필 미설정',
+            note: healthKnown ? '등록된 건강 정보 기준으로 확인' : '일반 성분 확인 · 건강 정보 추가 가능',
+          }}
+          onEditProfile={editHealth}
           onLogin={offerLogin ? () => go('history') : null}
         />
       )}
@@ -235,7 +272,7 @@ export default function MungCheckApp() {
           assessment={assessment}
           busy={busy}
           error={error}
-          onEditProfile={() => go('profile')}
+          onEditProfile={editHealth}
           onAddPhoto={() => {
             go('scan');
             setAdding({ second: null });

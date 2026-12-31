@@ -15,9 +15,9 @@ const ICONS = {
   edit: <><path d="M4 20h4L19 9l-4-4L4 16z" /><path d="m13 7 4 4" /></>,
 };
 
-function IconButton({ icon, name, tooltip, onClick, disabled }: { icon: keyof typeof ICONS; name: string; tooltip: string; onClick: () => void; disabled?: boolean }) {
+export function IconButton({ icon, name, tooltip, onClick, disabled }: { icon: keyof typeof ICONS; name: string; tooltip: string; onClick: () => void; disabled?: boolean }) {
   return (
-    <button type="button" aria-label={name} title={tooltip} onClick={onClick} disabled={disabled} className={`grid size-11 place-items-center rounded-lg text-ink transition-colors hover:bg-line disabled:opacity-60 ${focus}`}>
+    <button type="button" aria-label={name} title={tooltip} onClick={onClick} disabled={disabled} className={`grid size-11 place-items-center rounded-lg text-accent-text transition-colors hover:bg-line disabled:opacity-60 ${focus}`}>
       <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{ICONS[icon]}</svg>
     </button>
   );

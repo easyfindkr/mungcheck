@@ -4,6 +4,7 @@ import { useRef, useState, type ChangeEvent } from 'react';
 import type { Label } from '@/lib/label';
 import { SAMPLES } from '@/lib/samples';
 import { ProductSearch } from './product-search';
+import { IconButton } from './result-actions';
 import { DAILY_SCANS } from '@/lib/scan-limit-values';
 import { card, ErrorNote, focus, PageTitle, primary, secondary, textButton } from './ui';
 
@@ -42,8 +43,8 @@ function Analyzing({ preview, onCancel }: { preview: string; onCancel: () => voi
           className="absolute inset-x-0 top-0 h-[88px] animate-scan border-b-2 border-ok bg-gradient-to-b from-transparent to-ok/25 motion-reduce:translate-y-[116px] motion-reduce:animate-none"
         />
       </div>
-      <h1 className="mt-10 text-[24px] font-bold" role="status">성분표를 읽고 있습니다</h1>
-      <p className="mt-2 text-[16px] leading-relaxed text-muted">사진에 따라 1분쯤 걸릴 수 있습니다.</p>
+      <h1 className="mt-10 text-[24px] font-bold" role="status">성분표를 확인하고 있어요</h1>
+      <p className="mt-2 text-[16px] leading-relaxed text-muted">사진 확인 · 성분 추출 · 맞춤 기준 판독<br />사진 상태에 따라 시간이 달라질 수 있어요.</p>
       <button type="button" className={`${secondary} mt-6`} onClick={onCancel}>취소</button>
     </main>
   );
@@ -66,9 +67,12 @@ type Props = {
   onLogin: (() => void) | null;
   /** 앞의 결과에서 못 읽은 부분을 더 찍는 중이면 있다. */
   adding: { missing: string[]; onBack: () => void } | null;
+  /** 이 판독에 쓰는 반려견 정보. note는 무엇을 기준으로 보는지다. */
+  dog: { name: string; note: string };
+  onEditProfile: () => void;
 };
 
-export function ScanScreen({ preview, busy, error, onPhoto, onSample, onProduct, onCancel, onRetry, smallText, onLogin, adding }: Props) {
+export function ScanScreen({ preview, busy, error, onPhoto, onSample, onProduct, onCancel, onRetry, smallText, onLogin, adding, dog, onEditProfile }: Props) {
   const camera = useRef<HTMLInputElement>(null);
   const album = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
@@ -88,9 +92,18 @@ export function ScanScreen({ preview, busy, error, onPhoto, onSample, onProduct,
           <br />더 찍어 주세요
         </PageTitle>
       ) : (
-        <PageTitle oneLine description="등록성분과 원재료명이 한 장에 들어오면 가장 정확합니다. 글자가 작으면 가까이 찍어 주세요.">
-          포장 뒷면을 찍어 주세요
-        </PageTitle>
+        <>
+          <section aria-label="반려견 정보" className="mb-6 flex items-start justify-between gap-3 border-b border-line pb-5">
+            <div className="min-w-0">
+              <p className="text-[17px] font-bold">{dog.name}</p>
+              <p className="mt-1 text-[15px] leading-relaxed text-muted">{dog.note}</p>
+            </div>
+            <div className="-mr-2.5 -mt-2 shrink-0"><IconButton icon="edit" name="반려견 정보 수정" tooltip="수정" onClick={onEditProfile} /></div>
+          </section>
+          <PageTitle oneLine description="등록성분과 원재료명이 한 장에 들어오면 가장 정확합니다. 글자가 작으면 가까이 찍어 주세요.">
+            포장 뒷면을 찍어 주세요
+          </PageTitle>
+        </>
       )}
 
       {error && (
@@ -104,7 +117,7 @@ export function ScanScreen({ preview, busy, error, onPhoto, onSample, onProduct,
       )}
 
       <div
-        className={`mt-8 p-5 ${card} ${dragging ? '!border-ink' : ''}`}
+        className={`mt-8 p-5 ${card} ${dragging ? '!border-accent' : ''}`}
         onDragOver={(e) => {
           e.preventDefault();
           setDragging(true);
@@ -118,18 +131,18 @@ export function ScanScreen({ preview, busy, error, onPhoto, onSample, onProduct,
         }}
       >
         <div aria-hidden="true" className="relative flex h-[200px] items-center justify-center overflow-hidden rounded-lg bg-photo">
-          <LabelArt className="w-[168px] -rotate-3 p-4 shadow-[6px_8px_0_#dcd6cc]" />
-          <span className="absolute left-4 top-4 size-6 border-l-2 border-t-2 border-ink" />
-          <span className="absolute right-4 top-4 size-6 border-r-2 border-t-2 border-ink" />
-          <span className="absolute bottom-4 left-4 size-6 border-b-2 border-l-2 border-ink" />
-          <span className="absolute bottom-4 right-4 size-6 border-b-2 border-r-2 border-ink" />
+          <LabelArt className="w-[168px] -rotate-3 p-4 shadow-[6px_8px_0_var(--color-line-strong)]" />
+          <span className="absolute left-4 top-4 size-6 border-l-2 border-t-2 border-accent-text" />
+          <span className="absolute right-4 top-4 size-6 border-r-2 border-t-2 border-accent-text" />
+          <span className="absolute bottom-4 left-4 size-6 border-b-2 border-l-2 border-accent-text" />
+          <span className="absolute bottom-4 right-4 size-6 border-b-2 border-r-2 border-accent-text" />
         </div>
         <button type="button" className={`${primary} mt-5`} onClick={() => camera.current?.click()}>카메라로 촬영하기</button>
         <button type="button" className={`${secondary} mt-2.5 w-full`} onClick={() => album.current?.click()}>사진 올리기</button>
         <input ref={camera} type="file" accept="image/*" capture="environment" className="hidden" onChange={pick} aria-label="카메라로 촬영" />
         <input ref={album} type="file" accept="image/*" className="hidden" onChange={pick} aria-label="사진 선택" />
-        <p className="mt-4 text-[14px] leading-relaxed text-muted">사진은 하루 {DAILY_SCANS.guest}장, 로그인하면 {DAILY_SCANS.member}장까지 읽을 수 있습니다.</p>
-        <p className="mt-2 text-[14px] leading-relaxed text-faint">사진은 성분 분석을 위해 외부 AI 서비스(Google)로 전송됩니다. 얌얌체크는 원본 사진을 저장하지 않으며, 전송된 사진은 해당 서비스의 정책에 따라 서비스 개선에 쓰일 수 있습니다. 읽은 제품명과 성분은 반려견 정보 없이 제품 자료로 모읍니다.</p>
+        <p className="mt-4 text-[14px] leading-relaxed text-muted">사진 분석: 비회원 하루 {DAILY_SCANS.guest}장 · 로그인 시 {DAILY_SCANS.member}장</p>
+        <p className="mt-2 text-[14px] leading-relaxed text-faint">사진은 성분 분석을 위해 외부 AI 서비스로 전송됩니다. 원본 사진은 얌얌체크에 저장하지 않으며, 처리·보관은 해당 제공업체의 정책을 따릅니다. 제품명과 성분은 반려견 정보 없이 제품 자료로 모읍니다.</p>
       </div>
 
       {adding ? (

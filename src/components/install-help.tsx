@@ -21,7 +21,7 @@ export function InstallHelp() {
         type="button"
         aria-expanded={way === 'prompt' ? undefined : open}
         onClick={() => (way === 'prompt' ? void installStore.prompt() : setOpen(!open))}
-        className={`min-h-11 rounded-lg border border-line-strong bg-white px-4 text-[14px] font-semibold text-body transition-colors hover:border-ink ${focus}`}
+        className={`min-h-11 rounded-lg border border-line-strong bg-white px-4 text-[14px] font-semibold text-body transition-colors hover:border-accent ${focus}`}
       >
         홈 화면에 얌얌체크 추가하기
       </button>

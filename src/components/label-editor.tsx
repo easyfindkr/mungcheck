@@ -69,7 +69,7 @@ export function LabelEditor({ label, busy, onSave, onClose }: { label: Label; bu
             type="checkbox"
             checked={draft.analysisComplete}
             onChange={(e) => setDraft({ ...draft, analysisComplete: e.target.checked })}
-            className="size-5 shrink-0 accent-ink"
+            className="size-5 shrink-0 accent-accent"
           />
           비워 둔 항목은 포장에도 없습니다
         </label>
@@ -92,7 +92,7 @@ export function LabelEditor({ label, busy, onSave, onClose }: { label: Label; bu
             type="checkbox"
             checked={draft.ingredientsComplete}
             onChange={(e) => setDraft({ ...draft, ingredientsComplete: e.target.checked })}
-            className="size-5 shrink-0 accent-ink"
+            className="size-5 shrink-0 accent-accent"
           />
           포장의 원재료를 끝까지 적었습니다
         </label>

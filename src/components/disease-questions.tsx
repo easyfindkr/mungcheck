@@ -17,7 +17,8 @@ export function DiseaseQuestions({ profile, onAnswer }: { profile: DogProfile; o
   const { breed, age } = profile;
   const guide = diseaseGuide(breed?.id ?? null, age);
   if (!guide) {
-    return <p className="mt-4 text-[15px] leading-relaxed text-faint">{breed ? '나이를 고르면 그 나이대에 많은 질환을 알려 드려요.' : '견종이나 나이를 고르면 살펴볼 질환을 알려 드려요.'}</p>;
+    // 견종만 골라서는 자료가 없는 경우가 있다.
+    return breed && age === null ? <p className="mt-8 text-[15px] leading-relaxed text-faint">나이를 고르면 그 나이대에 많은 질환을 알려 드려요.</p> : null;
   }
   const answerOf = (id: DiseaseQuestion['id']): Answer | undefined => (profile.conditions.includes(id) ? 'yes' : profile.answers[id]);
   const shown = all ? guide.questions : guide.questions.slice(0, FIRST);
@@ -26,7 +27,7 @@ export function DiseaseQuestions({ profile, onAnswer }: { profile: DogProfile; o
   const dog = [age !== null && `${age}세`, breed?.name].filter(Boolean).join(' ');
 
   return (
-    <div className={`mt-5 p-5 ${card}`}>
+    <div id="disease-guide" className={`mt-8 scroll-mt-4 p-5 ${card}`}>
       <h3 className="text-[17px] font-bold leading-snug">{dog}, 이런 질환을 진단받은 적이 있나요?</h3>
       <p className="mt-1.5 text-[14px] leading-relaxed text-muted">&lsquo;있어요&rsquo;를 고른 질환만 판정에 씁니다. 견종과 나이만으로는 결과가 바뀌지 않아요.</p>
       <ul className="mt-2 divide-y divide-line">
@@ -44,7 +45,7 @@ export function DiseaseQuestions({ profile, onAnswer }: { profile: DogProfile; o
                   type="button"
                   aria-pressed={answerOf(id) === answer}
                   onClick={() => onAnswer(id, answer)}
-                  className={`min-h-11 rounded-lg border text-[15px] font-medium transition-colors ${focus} ${answerOf(id) === answer ? 'border-ink bg-ink text-white' : 'border-[#dad4cb] bg-white text-body hover:border-ink'}`}
+                  className={`min-h-11 rounded-lg border text-[15px] font-medium transition-colors ${focus} ${answerOf(id) === answer ? 'border-accent-text bg-accent-text text-white' : 'border-input bg-white text-body hover:border-accent'}`}
                 >
                   {name}
                 </button>
@@ -80,7 +81,7 @@ export function DiseaseSources({ breed, age }: Pick<DogProfile, 'breed' | 'age'>
   return (
     <div className="mt-2 text-[14px] leading-relaxed text-faint">
       <p>
-        위에서 물은 것은 견종과 나이에 따라 살펴볼 질환이에요. 진단은 수의사에게 받으세요.{' '}
+        아래에서 묻는 것은 견종과 나이에 따라 살펴볼 질환이에요. 진단은 수의사에게 받으세요.{' '}
         <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className={`-my-3 rounded px-1 py-3 ${focus}`}>출처</button>
       </p>
       {open && (

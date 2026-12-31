@@ -1,4 +1,5 @@
 import type { User } from '@supabase/supabase-js';
+import { favoriteStore } from './favorites.ts';
 import { historyStore } from './history-store.ts';
 import { describeUser, PROVIDER_ID, readLoginReturn, type LoginProvider } from './login.ts';
 import { supabase, supabaseAs } from './supabase-client.ts';
@@ -126,6 +127,7 @@ export const accountStore = {
     const { error } = (await supabase()?.auth.signOut({ scope: 'local' })) ?? {};
     if (error) return set({ message: '로그아웃하지 못했습니다. 잠시 뒤 다시 시도해 주세요.' });
     historyStore.clear();
+    favoriteStore.clear();
     set({ message: '로그아웃했습니다. 다시 로그인하면 기록을 볼 수 있습니다.' });
   },
 
@@ -143,6 +145,7 @@ export const accountStore = {
     const { error } = await db.rpc('delete_own_account');
     if (error) return failed();
     historyStore.clear();
+    favoriteStore.clear();
     await db.auth.signOut({ scope: 'local' });
     set({ signedIn: false, name: null, message: '계정과 저장한 기록을 모두 삭제했습니다.' });
   },

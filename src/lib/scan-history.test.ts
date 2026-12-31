@@ -52,7 +52,7 @@ test('공유 글에 판정, 조건, 이유, 수의사 안내가 들어간다', (
   const only = (change: object) => { const p = { ...EMPTY_PROFILE, ...change }; return shareText(label, assess(label, toPetProfile(p)), p, ''); };
   assert.match(only({ allergies: ['egg'] }), /주의사항이 발견되지 않았습니다/);
   // 알레르기와 질환을 모르면 "주의사항 없음"이라고 하지 않는다.
-  assert.match(only({}), /위험 원료는 발견되지 않음[^]*아직 확인하지 않았습니다/);
+  assert.match(only({}), /확인 필요[^]*일반 기준으로 확인했어요[^]*아직 확인하지 않았습니다/);
   assert.doesNotMatch(only({}), /주의사항 없음/);
 });
 

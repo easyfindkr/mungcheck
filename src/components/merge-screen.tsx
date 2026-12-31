@@ -15,7 +15,7 @@ function Choice<T extends string>({ name, legend, options, value, onChange }: { 
       <div className="clear-both pt-1">
         {options.map((option) => (
           <label key={option.value} className="flex min-h-11 items-center gap-3 text-[15px]">
-            <input type="radio" name={name} checked={value === option.value} onChange={() => onChange(option.value)} className="size-5 shrink-0 accent-ink" />
+            <input type="radio" name={name} checked={value === option.value} onChange={() => onChange(option.value)} className="size-5 shrink-0 accent-accent" />
             {option.text}
           </label>
         ))}
@@ -108,7 +108,7 @@ export function MergeScreen({ first, second, busy, error, onMerge, onUseSecond, 
                     type="checkbox"
                     checked={!choices.dropped.includes(name)}
                     onChange={(e) => setChoices({ ...choices, dropped: e.target.checked ? choices.dropped.filter((v) => v !== name) : [...choices.dropped, name] })}
-                    className="size-5 shrink-0 accent-ink"
+                    className="size-5 shrink-0 accent-accent"
                   />
                   {name}
                 </label>
@@ -122,7 +122,7 @@ export function MergeScreen({ first, second, busy, error, onMerge, onUseSecond, 
               type="checkbox"
               checked={choices.ingredientsComplete}
               onChange={(e) => setChoices({ ...choices, ingredientsComplete: e.target.checked })}
-              className="size-5 shrink-0 accent-ink"
+              className="size-5 shrink-0 accent-accent"
             />
             포장의 원재료가 위에 모두 있습니다
           </label>

@@ -8,7 +8,7 @@ export class RetryableError extends Error {}
 /** 글자가 작아 AI가 없는 원료를 지어낼 수 있다. 보호자가 원하면 그대로 읽되 확인 필요로 둔다. */
 export class SmallTextError extends Error {
   constructor() {
-    super('사진의 글자가 너무 작아 잘못 읽을 수 있습니다. 원재료명 부분만 화면에 가득 차게 가까이 찍어 주세요.');
+    super('글자가 조금 작아요. 원재료명 부분이 화면에 가득 차도록 가까이 다시 찍어 주세요.');
   }
 }
 

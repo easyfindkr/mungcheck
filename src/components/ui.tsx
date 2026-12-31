@@ -6,12 +6,14 @@ import type { Status } from '@/lib/assessment-rules';
 import { STATUS_TEXT, UNCHECKED_TEXT } from '@/lib/messages';
 
 export const focus =
-  'outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-paper';
-export const primary = `min-h-14 w-full rounded-lg bg-ink px-5 text-[17px] font-semibold text-white transition-colors hover:bg-[#3a3835] disabled:opacity-60 ${focus}`;
-export const secondary = `min-h-12 rounded-lg border border-line-strong bg-white px-4 text-[15px] font-semibold transition-colors hover:border-ink disabled:opacity-60 ${focus}`;
+  'outline-none focus-visible:ring-2 focus-visible:ring-accent-text focus-visible:ring-offset-2 focus-visible:ring-offset-paper';
+export const primary = `min-h-14 w-full rounded-lg bg-accent px-5 text-[17px] font-semibold text-on-accent shadow-[inset_0_-3px_0_var(--color-accent-edge)] transition-colors hover:bg-accent-hover disabled:opacity-60 ${focus}`;
+export const secondary = `min-h-12 rounded-lg border border-line-strong bg-white px-4 text-[15px] font-semibold transition-colors hover:border-accent disabled:opacity-60 ${focus}`;
 export const textButton = `min-h-11 shrink-0 text-[15px] font-semibold underline underline-offset-4 ${focus}`;
+/** 눈에 띄어야 하는 안내 상자 */
+export const notice = 'rounded-xl border border-accent-line bg-accent-soft';
 export const card = 'rounded-xl border border-line bg-white';
-export const inputBox = `w-full rounded-lg border border-[#dad4cb] bg-white ${focus}`;
+export const inputBox = `w-full rounded-lg border border-input bg-white ${focus}`;
 
 export const TONE: Record<Status, { label: string; summary: string; fill: string; text: string; soft: string }> = {
   green: {
@@ -40,19 +42,19 @@ export const TONE: Record<Status, { label: string; summary: string; fill: string
   },
 };
 
-/** 신호등. 확인 필요는 어느 불도 켤 수 없다는 뜻으로 세 칸을 모두 회색으로 둔다. */
 /** 결과의 이름과 색. 알레르기와 질환을 모르면 녹색으로 보이지 않게 한다. */
 export const verdictTone = (status: Status, unchecked: boolean) => (status === 'green' && unchecked ? { ...TONE.gray, ...UNCHECKED_TEXT } : TONE[status]);
 
+/** 신호등. 확인 필요는 어느 불도 켤 수 없다는 뜻으로 세 칸을 모두 회색으로 둔다. */
 export function Signal({ status, size }: { status: Status; size: number }) {
   return (
     <span
       aria-hidden="true"
-      className="inline-flex shrink-0 flex-col items-center rounded-full bg-ink"
+      className="inline-flex shrink-0 flex-col items-center rounded-full bg-signal"
       style={{ padding: size * 0.14, gap: size * 0.12 }}
     >
       {(['red', 'amber', 'green'] as const).map((light) => {
-        const color = status === 'gray' ? TONE.gray.fill : status === light ? TONE[light].fill : 'bg-[#35332f]';
+        const color = status === light ? TONE[light].fill : 'bg-signal-off';
         return <span key={light} className={`rounded-full ${color}`} style={{ width: size, height: size }} />;
       })}
     </span>
@@ -66,7 +68,7 @@ export function Chip({ on, onClick, children }: { on: boolean; onClick: () => vo
       aria-pressed={on}
       onClick={onClick}
       className={`inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-[15px] font-medium transition-colors ${focus} ${
-        on ? 'border-ink bg-ink text-white' : 'border-[#dad4cb] bg-white text-body hover:border-ink'
+        on ? 'border-accent-text bg-accent-text text-white' : 'border-input bg-white text-body hover:border-accent'
       }`}
     >
       {on && (
@@ -98,7 +100,7 @@ function BrandMark({ nameFromSm }: { nameFromSm?: boolean }) {
     </>
   );
 }
-const brand = `inline-flex min-h-11 min-w-11 items-center gap-2 rounded-lg text-[18px] font-bold ${focus}`;
+const brand = `inline-flex min-h-11 min-w-11 items-center gap-2 rounded-lg text-[18px] font-bold text-accent-text ${focus}`;
 
 /** 메뉴가 없는 화면(공유 결과, 개인정보 처리방침)의 머리글 */
 export function Brand() {
@@ -127,7 +129,7 @@ export function Header({ screen, go, canResult }: { screen: Screen; go: (screen:
             disabled={id === 'result' && !canResult}
             aria-current={screen === id ? 'page' : undefined}
             className={`min-h-11 border-b-2 text-[15px] max-sm:flex max-sm:h-16 max-sm:flex-1 max-sm:flex-col max-sm:items-center max-sm:justify-center max-sm:gap-1 max-sm:border-0 max-sm:text-[12px] max-sm:focus-visible:ring-inset max-sm:focus-visible:ring-offset-0 ${focus} ${
-              screen === id ? 'border-ink font-semibold' : 'border-transparent text-faint disabled:text-[#a8a299]'
+              screen === id ? 'border-accent-text font-semibold text-accent-text' : 'border-transparent text-faint disabled:opacity-60'
             }`}
           >
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="sm:hidden">

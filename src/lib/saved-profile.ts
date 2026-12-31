@@ -2,10 +2,16 @@ import { ALLERGENS, CONDITIONS, parseProfile, type ConditionId, type PetProfile 
 
 // 보호자가 입력한 반려견 정보. 로그인 전까지는 이 브라우저에만 저장한다.
 
+/** Figma의 말을 따른다. 고르지 않으면(모름) null이다. */
+export const GENDERS = { male: '남성', female: '여성', skip: '선택 안함' };
+export type Gender = keyof typeof GENDERS;
+
 export type DogProfile = {
   /** 모르면 null. 견종과 나이는 참고 정보에만 쓴다. */
   breed: { id: string; name: string } | null;
   age: number | null;
+  /** 화면 색에만 쓴다. 판정에 쓰지 않고 서버로 보내지 않는다. */
+  gender: Gender | null;
   avoidText: string;
   otherConditionText: string;
   /** 알레르기도 진단받은 질환도 없다고 보호자가 직접 답했다. */
@@ -18,6 +24,7 @@ export const MAX_AGE = 20;
 export const EMPTY_PROFILE: DogProfile = {
   breed: null,
   age: null,
+  gender: null,
   conditions: [],
   allergies: [],
   suspectedAllergies: [],
@@ -54,16 +61,23 @@ export function summarizeProfile(profile: DogProfile): string {
   ].join(', ');
 }
 
+/** 추천 제품을 고를 때 원재료 표기에서 찾아본 원료 */
+export function comparedIngredients(profile: DogProfile): string {
+  const names = [...profile.allergies, ...profile.suspectedAllergies].map((id) => (id === 'gluten' ? '글루텐 원료' : ALLERGENS[id]));
+  return [...names, ...toPetProfile(profile).avoidIngredients].join(', ') || '위험 원료';
+}
+
 /** 저장된 내용이 지금 형식과 맞지 않으면 빈 정보로 시작한다. */
 export function parseSaved(json: string | null): DogProfile {
   try {
     const raw = JSON.parse(json ?? 'null');
     const pet = parseProfile(raw);
     if (!pet) return EMPTY_PROFILE;
-    const { breed, age, avoidText, otherConditionText, noneKnown, answers } = raw;
+    const { breed, age, gender, avoidText, otherConditionText, noneKnown, answers } = raw;
     return {
       breed: typeof breed?.id === 'string' && typeof breed?.name === 'string' ? { id: breed.id, name: breed.name } : null,
       age: Number.isInteger(age) && age >= 1 && age <= MAX_AGE ? age : null,
+      gender: Object.hasOwn(GENDERS, gender) ? gender : null,
       avoidText: typeof avoidText === 'string' ? avoidText : '',
       otherConditionText: typeof otherConditionText === 'string' ? otherConditionText : '',
       noneKnown: noneKnown === true,
@@ -77,7 +91,7 @@ export function parseSaved(json: string | null): DogProfile {
   }
 }
 
-const KEY = 'mungcheck-profile';
+export const PROFILE_KEY = 'mungcheck-profile';
 const listeners = new Set<() => void>();
 let current: DogProfile | null = null;
 
@@ -92,7 +106,7 @@ export const profileStore = {
     if (!current) {
       let saved: string | null = null;
       try {
-        saved = localStorage.getItem(KEY);
+        saved = localStorage.getItem(PROFILE_KEY);
       } catch {
         // 저장소를 쓸 수 없으면 이번 방문 동안만 기억한다.
       }
@@ -104,7 +118,7 @@ export const profileStore = {
   set(next: DogProfile) {
     current = next;
     try {
-      localStorage.setItem(KEY, JSON.stringify(next));
+      localStorage.setItem(PROFILE_KEY, JSON.stringify(next));
     } catch {
       // 위와 같다.
     }

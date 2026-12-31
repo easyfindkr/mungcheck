@@ -100,7 +100,8 @@ export function mergeRemote(current: History, sent: History, remote: HistoryEntr
 export const isRecordable = ({ label, status }: Pick<HistoryEntry, 'label' | 'status'>) =>
   label.productName !== null && (label.ingredientsVisibility === 'complete' || status === 'red');
 
-export type ProductGroup = { latest: HistoryEntry; ids: string[] };
+/** key는 띄어쓰기와 대소문자를 뺀 제품명이다. */
+export type ProductGroup = { key: string; latest: HistoryEntry; ids: string[] };
 
 /** 화면에서만 제대로 읽지 못한 기록을 숨기고, 제품명이 같은 기록을 묶어 최근 결과를 앞에 둔다. 저장된 기록은 그대로다. */
 export function groupByProduct(entries: HistoryEntry[]): ProductGroup[] {
@@ -109,7 +110,7 @@ export function groupByProduct(entries: HistoryEntry[]): ProductGroup[] {
     const key = entry.label.productName!.normalize('NFC').toLowerCase().replace(/\s+/g, '');
     const group = groups.get(key);
     if (group) group.ids.push(entry.id);
-    else groups.set(key, { latest: entry, ids: [entry.id] });
+    else groups.set(key, { key, latest: entry, ids: [entry.id] });
   }
   return [...groups.values()];
 }

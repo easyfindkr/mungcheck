@@ -67,7 +67,7 @@ export function ProductSearch({ busy, onUse, onPhoto }: { busy: boolean; onUse: 
   return (
     <section className="mt-12">
       <h2 className="text-[19px] font-bold">제품 이름으로 찾기</h2>
-      <p className="mt-1.5 text-[15px] leading-relaxed text-muted">확인을 마친 제품은 사진 없이 판정할 수 있습니다.</p>
+      <p className="mt-1.5 text-[15px] leading-relaxed text-muted">등록된 제품은 사진 없이 판정할 수 있어요. 현재 포장과 성분표가 같은지 확인해 주세요.</p>
       <form onSubmit={submit} className="mt-4 flex gap-2">
         <input value={name} onChange={(e) => setName(e.target.value)} aria-label="제품 이름" placeholder="예: 고구마 말랭이" enterKeyHint="search" className={`${inputBox} h-14 min-w-0 px-4 text-[17px]`} />
         <button type="submit" className={`${secondary} shrink-0 px-5`}>찾기</button>
