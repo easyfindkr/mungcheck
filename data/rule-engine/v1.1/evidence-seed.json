@@ -1,0 +1,412 @@
+{
+  "schema_version": "1.1.0-draft.1",
+  "as_of": "2027-01-01",
+  "purpose": "검토용 seed; 기존 assessment_rules에 자동 이관하거나 운영 판정에 적용하지 않음",
+  "sources": [
+    {
+      "id": "FDA-XYLITOL",
+      "title": "Paws Off! Xylitol is Toxic to Dogs",
+      "publisher": "U.S. Food and Drug Administration",
+      "source_url": "https://www.fda.gov/animal-veterinary/animal-health-literacy/paws-xylitol-toxic-dogs",
+      "license_id": "FDA-PUBLIC-DOMAIN",
+      "license_url": "https://www.fda.gov/about-fda/about-website/website-policies",
+      "commercial_use": "allowed",
+      "transformation_use": "allowed",
+      "scope_note": "FDA 자체 자료만. 반려견 자일리톨 위해 정보; 함량·급여량 판정 없음.",
+      "attribution": "FDA, Paws Off! Xylitol is Toxic to Dogs. 한국어 요약 및 규칙은 얌얌체크 작성.",
+      "evidence_type": "official_safety",
+      "checked_at": "2027-01-01"
+    },
+    {
+      "id": "FDA-EDIBLE",
+      "title": "Potentially Dangerous Items for Your Pet",
+      "publisher": "U.S. Food and Drug Administration",
+      "source_url": "https://www.fda.gov/animal-veterinary/animal-health-literacy/potentially-dangerous-items-your-pet",
+      "license_id": "FDA-PUBLIC-DOMAIN",
+      "license_url": "https://www.fda.gov/about-fda/about-website/website-policies",
+      "commercial_use": "allowed",
+      "transformation_use": "allowed",
+      "scope_note": "FDA 자체 자료의 반려동물 섭취 위해 정보; 개에게 해당하는 원료만 적용. 위해 정도는 섭취량 등에 따라 달라진다.",
+      "attribution": "FDA, Potentially Dangerous Items for Your Pet. 한국어 요약 및 규칙은 얌얌체크 작성.",
+      "evidence_type": "official_safety",
+      "checked_at": "2027-01-01"
+    },
+    {
+      "id": "CC-BY-TOX-2016",
+      "title": "Household Food Items Toxic to Dogs and Cats",
+      "publisher": "C. Cortinovis & F. Caloni; Frontiers in Veterinary Science",
+      "source_url": "https://doi.org/10.3389/fvets.2016.00026",
+      "license_id": "CC-BY-4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "commercial_use": "allowed",
+      "transformation_use": "allowed",
+      "scope_note": "2016년 반려견·반려묘 식품 위해 문헌 검토. 원료 존재에 따른 참고 경고; 독성량 추정에 사용하지 않음.",
+      "attribution": "Cortinovis C, Caloni F (2016), Household Food Items Toxic to Dogs and Cats, Front. Vet. Sci. 3:26, doi:10.3389/fvets.2016.00026. CC BY 4.0. 한국어 요약·규칙화: 얌얌체크.",
+      "evidence_type": "peer_reviewed_review",
+      "checked_at": "2027-01-01"
+    },
+    {
+      "id": "TUFTS-CKD",
+      "title": "What Treats Can I Give My Dog With Kidney Disease?",
+      "publisher": "Tufts University Petfoodology",
+      "source_url": "https://sites.tufts.edu/petfoodology/?p=9316",
+      "license_id": "RIGHTS-UNCONFIRMED",
+      "license_url": null,
+      "commercial_use": "unknown",
+      "transformation_use": "unknown",
+      "scope_note": "대부분의 만성 신장질환 환자 간식의 참고 문맥. 권리와 적용 범위 확인 전 신규 규칙으로 배포하지 않음.",
+      "attribution": "Tufts Petfoodology (Deborah E. Linder; Megan Gibeley). 링크 및 출처만 저장.",
+      "evidence_type": "clinical_reference",
+      "checked_at": "2027-01-01"
+    },
+    {
+      "id": "TUFTS-HEART",
+      "title": "Heart Disease - Nutrition",
+      "publisher": "Tufts University Cummings School of Veterinary Medicine",
+      "source_url": "https://vet.tufts.edu/foster-hospital-small-animals/specialty-services/cardiology/heartsmart/heart-disease-nutrition",
+      "license_id": "RIGHTS-UNCONFIRMED",
+      "license_url": null,
+      "commercial_use": "unknown",
+      "transformation_use": "unknown",
+      "scope_note": "투약용 간식 문맥의 기존 수치. 모든 심장질환 및 제품으로 확대하지 않음.",
+      "attribution": "Tufts Cummings School of Veterinary Medicine. 링크 및 출처만 저장.",
+      "evidence_type": "clinical_reference",
+      "checked_at": "2027-01-01"
+    },
+    {
+      "id": "PURINA-PANC",
+      "title": "Chronic Pancreatitis in Dogs",
+      "publisher": "Purina Institute",
+      "source_url": "https://www.purinainstitute.com/centresquare/therapeutic-nutrition/canine-chronic-pancreatitis",
+      "license_id": "RIGHTS-UNCONFIRMED",
+      "license_url": null,
+      "commercial_use": "unknown",
+      "transformation_use": "unknown",
+      "scope_note": "특정 회복기 식단 관련 자료. 모든 췌장염 환자나 간식에 일반화하지 않음.",
+      "attribution": "Purina Institute. 링크 및 출처만 저장.",
+      "evidence_type": "clinical_reference",
+      "checked_at": "2027-01-01"
+    }
+  ],
+  "rules": [
+    {
+      "id": "toxic-xylitol",
+      "version": "1.1.0-draft.1",
+      "species": "dog",
+      "proposed_status": "red",
+      "check_kind": "ingredient",
+      "existing_matcher": "xylitol",
+      "condition_id": null,
+      "disposition": "eligible_reference",
+      "product_scope": [
+        "treat",
+        "food",
+        "prescription_food",
+        "supplement"
+      ],
+      "scope_note": "원재료 표시에서 실제 원료가 확실히 확인된 경우만. 향·부정표시·불확실 OCR은 별도 처리.",
+      "clinical_review_status": "pending",
+      "reviewed_at": null,
+      "enabled": false
+    },
+    {
+      "id": "toxic-grape",
+      "version": "1.1.0-draft.1",
+      "species": "dog",
+      "proposed_status": "red",
+      "check_kind": "ingredient",
+      "existing_matcher": "grape",
+      "condition_id": null,
+      "disposition": "eligible_reference",
+      "product_scope": [
+        "treat",
+        "food",
+        "prescription_food",
+        "supplement"
+      ],
+      "scope_note": "원재료 표시에서 실제 원료가 확실히 확인된 경우만. 향·부정표시·불확실 OCR은 별도 처리. 포도당·포도씨는 제외.",
+      "clinical_review_status": "pending",
+      "reviewed_at": null,
+      "enabled": false
+    },
+    {
+      "id": "toxic-chocolate",
+      "version": "1.1.0-draft.1",
+      "species": "dog",
+      "proposed_status": "red",
+      "check_kind": "ingredient",
+      "existing_matcher": "chocolate",
+      "condition_id": null,
+      "disposition": "eligible_reference",
+      "product_scope": [
+        "treat",
+        "food",
+        "prescription_food",
+        "supplement"
+      ],
+      "scope_note": "원재료 표시에서 실제 원료가 확실히 확인된 경우만. 향·부정표시·불확실 OCR은 별도 처리.",
+      "clinical_review_status": "pending",
+      "reviewed_at": null,
+      "enabled": false
+    },
+    {
+      "id": "toxic-onion-garlic",
+      "version": "1.1.0-draft.1",
+      "species": "dog",
+      "proposed_status": "red",
+      "check_kind": "ingredient_terms",
+      "existing_matcher": "toxic-onion-garlic",
+      "condition_id": null,
+      "disposition": "eligible_reference",
+      "product_scope": [
+        "treat",
+        "food",
+        "prescription_food",
+        "supplement"
+      ],
+      "scope_note": "원재료 표시에서 실제 원료가 확실히 확인된 경우만. 향·부정표시·불확실 OCR은 별도 처리.",
+      "clinical_review_status": "pending",
+      "reviewed_at": null,
+      "enabled": false
+    },
+    {
+      "id": "toxic-macadamia",
+      "version": "1.1.0-draft.1",
+      "species": "dog",
+      "proposed_status": "red",
+      "check_kind": "ingredient",
+      "existing_matcher": "macadamia",
+      "condition_id": null,
+      "disposition": "eligible_reference",
+      "product_scope": [
+        "treat",
+        "food",
+        "prescription_food",
+        "supplement"
+      ],
+      "scope_note": "원재료 표시에서 실제 원료가 확실히 확인된 경우만. 향·부정표시·불확실 OCR은 별도 처리.",
+      "clinical_review_status": "pending",
+      "reviewed_at": null,
+      "enabled": false
+    },
+    {
+      "id": "toxic-allium",
+      "version": "1.1.0-draft.1",
+      "species": "dog",
+      "proposed_status": "red",
+      "check_kind": "ingredient_terms",
+      "existing_matcher": "toxic-allium",
+      "condition_id": null,
+      "disposition": "needs_policy_review",
+      "product_scope": [
+        "treat",
+        "food",
+        "prescription_food",
+        "supplement"
+      ],
+      "scope_note": "기존 gray에서 red 변경 제안. 원료 명확성·오탐 테스트와 제품 책임자 결정 필요.",
+      "clinical_review_status": "pending",
+      "reviewed_at": null,
+      "enabled": false
+    },
+    {
+      "id": "physical-bone",
+      "version": "1.1.0-draft.1",
+      "species": "dog",
+      "proposed_status": "amber",
+      "check_kind": "physical_form",
+      "existing_matcher": null,
+      "condition_id": null,
+      "disposition": "needs_policy_review",
+      "product_scope": [
+        "treat"
+      ],
+      "scope_note": "실제 뼈 형태 확인 필요. 골분·추출물과 별개. 형태 검출 방식 미구현.",
+      "clinical_review_status": "pending",
+      "reviewed_at": null,
+      "enabled": false
+    },
+    {
+      "id": "kidney-phosphorus",
+      "version": "1.1.0-draft.1",
+      "species": "dog",
+      "proposed_status": "amber",
+      "check_kind": "nutrient_limit",
+      "existing_matcher": "kidney-phosphorus",
+      "condition_id": "kidney",
+      "disposition": "hold_rights_scope",
+      "product_scope": [
+        "treat"
+      ],
+      "scope_note": "진단된 CKD 간식 참고. 기존 수치 이관 보류.",
+      "clinical_review_status": "pending",
+      "reviewed_at": null,
+      "enabled": false
+    },
+    {
+      "id": "kidney-sodium",
+      "version": "1.1.0-draft.1",
+      "species": "dog",
+      "proposed_status": "amber",
+      "check_kind": "nutrient_limit",
+      "existing_matcher": "kidney-sodium",
+      "condition_id": "kidney",
+      "disposition": "hold_rights_scope",
+      "product_scope": [
+        "treat"
+      ],
+      "scope_note": "진단된 CKD 간식 참고. 기존 수치 이관 보류.",
+      "clinical_review_status": "pending",
+      "reviewed_at": null,
+      "enabled": false
+    },
+    {
+      "id": "heart-sodium",
+      "version": "1.1.0-draft.1",
+      "species": "dog",
+      "proposed_status": "amber",
+      "check_kind": "nutrient_limit",
+      "existing_matcher": "heart-sodium",
+      "condition_id": "heart",
+      "disposition": "hold_rights_scope",
+      "product_scope": [
+        "treat"
+      ],
+      "scope_note": "투약용 간식 문맥 제한. 기존 수치 이관 보류.",
+      "clinical_review_status": "pending",
+      "reviewed_at": null,
+      "enabled": false
+    },
+    {
+      "id": "pancreatitis-fat",
+      "version": "1.1.0-draft.1",
+      "species": "dog",
+      "proposed_status": "amber",
+      "check_kind": "nutrient_limit",
+      "existing_matcher": "pancreatitis-fat",
+      "condition_id": "pancreatitis",
+      "disposition": "hold_rights_scope",
+      "product_scope": [
+        "food"
+      ],
+      "scope_note": "특정 회복기 식단에 한정. 기존 수치 이관 보류.",
+      "clinical_review_status": "pending",
+      "reviewed_at": null,
+      "enabled": false
+    }
+  ],
+  "rule_evidence": [
+    {
+      "rule_id": "toxic-xylitol",
+      "rule_version": "1.1.0-draft.1",
+      "source_id": "FDA-XYLITOL",
+      "evidence_role": "primary",
+      "source_locator": "본문 자일리톨 설명 및 병원 문의"
+    },
+    {
+      "rule_id": "toxic-grape",
+      "rule_version": "1.1.0-draft.1",
+      "source_id": "FDA-EDIBLE",
+      "evidence_role": "primary",
+      "source_locator": "Edible Dangers"
+    },
+    {
+      "rule_id": "toxic-grape",
+      "rule_version": "1.1.0-draft.1",
+      "source_id": "CC-BY-TOX-2016",
+      "evidence_role": "supporting",
+      "source_locator": "원료별 위해 검토"
+    },
+    {
+      "rule_id": "toxic-chocolate",
+      "rule_version": "1.1.0-draft.1",
+      "source_id": "FDA-EDIBLE",
+      "evidence_role": "primary",
+      "source_locator": "Edible Dangers"
+    },
+    {
+      "rule_id": "toxic-chocolate",
+      "rule_version": "1.1.0-draft.1",
+      "source_id": "CC-BY-TOX-2016",
+      "evidence_role": "supporting",
+      "source_locator": "원료별 위해 검토"
+    },
+    {
+      "rule_id": "toxic-onion-garlic",
+      "rule_version": "1.1.0-draft.1",
+      "source_id": "FDA-EDIBLE",
+      "evidence_role": "primary",
+      "source_locator": "Edible Dangers"
+    },
+    {
+      "rule_id": "toxic-onion-garlic",
+      "rule_version": "1.1.0-draft.1",
+      "source_id": "CC-BY-TOX-2016",
+      "evidence_role": "supporting",
+      "source_locator": "원료별 위해 검토"
+    },
+    {
+      "rule_id": "toxic-macadamia",
+      "rule_version": "1.1.0-draft.1",
+      "source_id": "FDA-EDIBLE",
+      "evidence_role": "primary",
+      "source_locator": "Edible Dangers"
+    },
+    {
+      "rule_id": "toxic-macadamia",
+      "rule_version": "1.1.0-draft.1",
+      "source_id": "CC-BY-TOX-2016",
+      "evidence_role": "supporting",
+      "source_locator": "원료별 위해 검토"
+    },
+    {
+      "rule_id": "toxic-xylitol",
+      "rule_version": "1.1.0-draft.1",
+      "source_id": "CC-BY-TOX-2016",
+      "evidence_role": "supporting",
+      "source_locator": "Xylitol"
+    },
+    {
+      "rule_id": "toxic-allium",
+      "rule_version": "1.1.0-draft.1",
+      "source_id": "CC-BY-TOX-2016",
+      "evidence_role": "primary",
+      "source_locator": "Allium spp."
+    },
+    {
+      "rule_id": "physical-bone",
+      "rule_version": "1.1.0-draft.1",
+      "source_id": "FDA-EDIBLE",
+      "evidence_role": "primary",
+      "source_locator": "Edible Dangers: physical obstruction"
+    },
+    {
+      "rule_id": "kidney-phosphorus",
+      "rule_version": "1.1.0-draft.1",
+      "source_id": "TUFTS-CKD",
+      "evidence_role": "primary",
+      "source_locator": "간식 영양성분 확인 관련 질문"
+    },
+    {
+      "rule_id": "kidney-sodium",
+      "rule_version": "1.1.0-draft.1",
+      "source_id": "TUFTS-CKD",
+      "evidence_role": "primary",
+      "source_locator": "간식 영양성분 확인 관련 질문"
+    },
+    {
+      "rule_id": "heart-sodium",
+      "rule_version": "1.1.0-draft.1",
+      "source_id": "TUFTS-HEART",
+      "evidence_role": "primary",
+      "source_locator": "Food Suggestions for Giving Medications"
+    },
+    {
+      "rule_id": "pancreatitis-fat",
+      "rule_version": "1.1.0-draft.1",
+      "source_id": "PURINA-PANC",
+      "evidence_role": "primary",
+      "source_locator": "회복기 식단 관련 Key Messages"
+    }
+  ]
+}
